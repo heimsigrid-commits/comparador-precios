@@ -16,11 +16,13 @@ export function indexar(datos: Datos): ProductoIndexado[] {
 }
 
 // Devuelve los productos que contienen todas las palabras buscadas.
-export function buscar(indice: ProductoIndexado[], consulta: string, limite = 40): Producto[] {
+// Si se elige una categoría, busca solo dentro de ella (y sin texto, muestra toda la categoría).
+export function buscar(indice: ProductoIndexado[], consulta: string, categoria: string | null, limite = 40): Producto[] {
   const palabras = normalizar(consulta).split(/\s+/).filter(Boolean);
-  if (palabras.length === 0) return [];
+  if (palabras.length === 0 && !categoria) return [];
   const encontrados: Producto[] = [];
   for (const { producto, texto } of indice) {
+    if (categoria && producto.categoria !== categoria) continue;
     if (palabras.every((w) => texto.includes(w))) {
       encontrados.push(producto);
       if (encontrados.length >= limite) break;

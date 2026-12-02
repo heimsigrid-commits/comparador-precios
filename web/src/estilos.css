@@ -9,6 +9,7 @@
   --acento-suave: #e3f3ee;
   --acento-texto: #ffffff;
   --aviso: #fff4e0;
+  --resaltador: #ffe45c;
   --sombra: 0 1px 2px rgba(16, 24, 40, 0.06);
   color-scheme: light;
 }
@@ -23,6 +24,7 @@
     --acento-suave: #173a30;
     --acento-texto: #0b1a15;
     --aviso: #3a2f1a;
+    --resaltador: #e8c93a;
     --sombra: none;
     color-scheme: dark;
   }
@@ -37,6 +39,7 @@
   --acento-suave: #173a30;
   --acento-texto: #0b1a15;
   --aviso: #3a2f1a;
+  --resaltador: #e8c93a;
   --sombra: none;
   color-scheme: dark;
 }
@@ -165,3 +168,58 @@ a.super:hover { text-decoration: underline; }
 .item-texto small { color: var(--suave); }
 
 .pie { margin-top: 28px; color: var(--suave); font-size: 12px; text-align: center; }
+
+/* Logos de supermercados */
+.logo-super {
+  position: relative; flex: none; display: inline-grid; place-items: center;
+  border-radius: 8px; overflow: hidden; color: #fff; font-weight: 800; font-size: 13px;
+  box-shadow: 0 0 0 1px var(--borde);
+}
+.logo-super img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 2px; }
+
+/* Gráfico de barras de precios */
+.barras { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+.barra-fila {
+  display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 4px 6px; border-radius: 10px;
+}
+.barra-fila.mejor { background: var(--acento-suave); }
+.barra-super { display: flex; align-items: center; gap: 8px; color: var(--texto); text-decoration: none; min-width: 0; }
+.barra-super:hover .barra-nombre { text-decoration: underline; }
+.barra-nombre { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-pista { height: 22px; }
+.barra {
+  height: 100%; border-radius: 6px; background: color-mix(in srgb, var(--suave) 30%, transparent);
+  display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; min-width: 6px;
+}
+.mejor .barra { background: var(--resaltador); }
+.barra-marca { font-size: 11px; font-weight: 700; color: #3d3200; white-space: nowrap; }
+.barra-valor { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 92px; }
+.barra-valor small, .barra-valor s { color: var(--suave); font-size: 12px; }
+.mejor .barra-valor b { font-size: 16px; }
+.sin-stock { color: var(--suave); }
+@media (max-width: 480px) {
+  .barra-fila { grid-template-columns: 30px minmax(0, 1fr) auto; }
+  .barra-nombre { display: none; }
+}
+
+/* Categorías */
+.inicio h2 { font-size: 16px; margin: 6px 0 10px; }
+.categorias { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.categoria {
+  text-align: left; border: 1px solid var(--borde); background: var(--superficie);
+  border-radius: 14px; padding: 16px 14px; min-height: 88px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  border-top: 5px solid var(--cat, var(--acento));
+}
+.categoria:hover { border-color: var(--cat, var(--acento)); }
+.categoria-nombre { font-weight: 700; font-size: 15px; line-height: 1.2; }
+.categoria-cantidad { color: var(--suave); font-size: 12px; }
+.cat-desayuno { --cat: #b5651d; }
+.cat-almacen { --cat: #d4a017; }
+.cat-lacteos { --cat: #4a90d9; }
+.cat-bebidas { --cat: #c0392b; }
+.cat-limpieza { --cat: #16a085; }
+.cat-perfumeria { --cat: #8e44ad; }
+.cat-otros { --cat: #7f8c8d; }
+.filtro { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; }

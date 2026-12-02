@@ -1,6 +1,7 @@
 // Mi lista de compras: cuánto sale en cada supermercado y dónde conviene.
 import type { Datos, Lista, Producto, Supermercado } from './tipos';
 import { calcularLista, pesos } from './logica';
+import { Logo } from './Logo';
 
 interface Props {
   datos: Datos;
@@ -44,7 +45,7 @@ export function MiLista({ datos, productosPorEan, supers, lista, onCambiarCantid
         <div className="recomendacion">
           <p className="chico">Te conviene ir a</p>
           <p className="grande">
-            <span className="punto" style={{ background: supers.get(ganador.superId)?.color }} />
+            <Logo super_={supers.get(ganador.superId)!} tamano={34} />
             {supers.get(ganador.superId)?.nombre}
           </p>
           <p>
@@ -69,7 +70,7 @@ export function MiLista({ datos, productosPorEan, supers, lista, onCambiarCantid
           const s = supers.get(t.superId)!;
           return (
             <li key={t.superId} className={t === ganador ? 'total mejor' : 'total'}>
-              <span className="punto" style={{ background: s.color }} />
+              <Logo super_={s} tamano={24} />
               <span className="super">{s.nombre}</span>
               {t.faltan.length > 0 && (
                 <span className="etiqueta gris" title={'No tiene: ' + t.faltan.join(', ')}>

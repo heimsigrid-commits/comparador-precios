@@ -4,7 +4,13 @@ export interface Supermercado {
   id: string;
   nombre: string;
   color: string;
+  logo: string; // archivo del logo dentro de la web (ej: logos/vea.png)
   web: string;
+}
+
+export interface Categoria {
+  id: string;
+  nombre: string;
 }
 
 export interface PrecioEnSuper {
@@ -19,12 +25,14 @@ export interface Producto {
   nombre: string;
   marca: string;
   imagen: string | null;
+  categoria: string; // id de la categoría
   precios: Record<string, PrecioEnSuper>; // clave: id del supermercado
 }
 
 export interface Datos {
   generado: string;
   supermercados: Supermercado[];
+  categorias: Categoria[];
   productos: Producto[];
 }
 

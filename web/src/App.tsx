@@ -4,7 +4,6 @@ import { buscar, indexar } from './logica';
 import { TarjetaProducto } from './TarjetaProducto';
 import { MiLista } from './MiLista';
 
-const SUGERENCIAS = ['yerba playadito', 'leche entera', 'aceite girasol', 'fideos', 'cafe', 'papel higienico'];
 const CLAVE_LISTA = 'comparador-lista-v1';
 
 // La lista se guarda en el navegador, así no se pierde al recargar la página.
@@ -22,6 +21,8 @@ export function App() {
   const [consulta, setConsulta] = useState('');
   const [lista, setLista] = useState<Lista>(leerLista);
   const [pestana, setPestana] = useState<'buscar' | 'lista'>('buscar');
+  const [categoria, setCategoria] = useState<string | null>(null);
+  const [limite, setLimite] = useState(40);
 
   useEffect(() => {
     fetch('datos/productos.json')
@@ -41,7 +42,23 @@ export function App() {
   const indice = useMemo(() => (datos ? indexar(datos) : []), [datos]);
   const productosPorEan = useMemo(() => new Map(datos?.productos.map((p) => [p.ean, p])), [datos]);
   const supers = useMemo(() => new Map(datos?.supermercados.map((s) => [s.id, s])), [datos]);
-  const resultados = useMemo(() => buscar(indice, consulta), [indice, consulta]);
+  const resultados = useMemo(
+    () => buscar(indice, consulta, categoria, limite + 1),
+    [indice, consulta, categoria, limite],
+  );
+  const hayMas = resultados.length > limite;
+  // Al cambiar la búsqueda o la categoría volvemos a mostrar los primeros 40.
+  useEffect(() => setLimite(40), [consulta, categoria]);
+
+  // Cantidad de productos comparables (en 2 o más súper) por categoría
+  const conteo = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const p of datos?.productos ?? []) {
+      if (Object.keys(p.precios).length >= 2) c[p.categoria] = (c[p.categoria] ?? 0) + 1;
+    }
+    return c;
+  }, [datos]);
+  const categoriaActual = datos?.categorias.find((c) => c.id === categoria);
 
   const cambiarCantidad = (ean: string, cantidad: number) =>
     setLista((l) => {
@@ -82,19 +99,32 @@ export function App() {
             <input
               type="search"
               className="caja-busqueda"
-              placeholder="¿Qué querés comprar? Ej: yerba playadito"
+              placeholder={
+                categoriaActual ? `Buscar en ${categoriaActual.nombre}…` : '¿Qué querés comprar? Ej: yerba, fideos, shampoo'
+              }
               value={consulta}
               onChange={(e) => setConsulta(e.target.value)}
-              autoFocus
             />
 
-            {consulta.trim() === '' ? (
+            {categoriaActual && (
+              <div className="filtro">
+                <span>
+                  Categoría: <b>{categoriaActual.nombre}</b>
+                </span>
+                <button className="enlace" onClick={() => setCategoria(null)}>
+                  Ver todas las categorías
+                </button>
+              </div>
+            )}
+
+            {consulta.trim() === '' && !categoria ? (
               <div className="inicio">
-                <p>Probá con:</p>
-                <div className="chips">
-                  {SUGERENCIAS.map((s) => (
-                    <button key={s} className="chip" onClick={() => setConsulta(s)}>
-                      {s}
+                <h2>Categorías</h2>
+                <div className="categorias">
+                  {datos.categorias.map((c) => (
+                    <button key={c.id} className={`categoria cat-${c.id}`} onClick={() => setCategoria(c.id)}>
+                      <span className="categoria-nombre">{c.nombre}</span>
+                      <span className="categoria-cantidad">{(conteo[c.id] ?? 0).toLocaleString('es-AR')} productos</span>
                     </button>
                   ))}
                 </div>
@@ -107,7 +137,7 @@ export function App() {
               <p className="mensaje">No encontramos “{consulta}”. Probá con otra palabra.</p>
             ) : (
               <div className="resultados">
-                {resultados.map((p) => (
+                {resultados.slice(0, limite).map((p) => (
                   <TarjetaProducto
                     key={p.ean}
                     producto={p}
@@ -116,6 +146,11 @@ export function App() {
                     onCambiarCantidad={cambiarCantidad}
                   />
                 ))}
+                {hayMas && (
+                  <button className="boton" onClick={() => setLimite((l) => l + 40)}>
+                    Ver más productos
+                  </button>
+                )}
               </div>
             )}
           </section>
@@ -135,8 +170,8 @@ export function App() {
 
       {datos && (
         <footer className="pie">
-          Precios de las tiendas online, actualizados el{' '}
-          {new Date(datos.generado).toLocaleString('es-AR', { dateStyle: 'long', timeStyle: 'short' })}. Pueden
+          Precios de las tiendas online (actualizados el{' '}
+          {new Date(datos.generado).toLocaleString('es-AR', { dateStyle: 'long', timeStyle: 'short' })}). Pueden
           variar según la sucursal. Versión de prueba.
         </footer>
       )}

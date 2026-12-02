@@ -1,13 +1,13 @@
 // Lista de supermercados que usan la plataforma VTEX.
 // Para sumar uno nuevo con la misma plataforma, alcanza con agregar una línea acá.
 export const SUPERMERCADOS = [
-  { id: 'carrefour', nombre: 'Carrefour', dominio: 'www.carrefour.com.ar', color: '#1e4fa3' },
-  { id: 'disco', nombre: 'Disco', dominio: 'www.disco.com.ar', color: '#d7282f' },
-  { id: 'vea', nombre: 'Vea', dominio: 'www.vea.com.ar', color: '#e30613' },
-  { id: 'jumbo', nombre: 'Jumbo', dominio: 'www.jumbo.com.ar', color: '#2e7d32' },
-  { id: 'dia', nombre: 'Día', dominio: 'diaonline.supermercadosdia.com.ar', color: '#c8102e' },
-  { id: 'changomas', nombre: 'ChangoMás', dominio: 'www.masonline.com.ar', color: '#00953b' },
-  { id: 'elnene', nombre: 'El Nene', dominio: 'www.grupoelnene.com.ar', color: '#f28c00' },
+  { id: 'carrefour', logo: 'logos/carrefour.svg', nombre: 'Carrefour', dominio: 'www.carrefour.com.ar', color: '#1e4fa3' },
+  { id: 'disco', logo: 'logos/disco.png', nombre: 'Disco', dominio: 'www.disco.com.ar', color: '#d7282f' },
+  { id: 'vea', logo: 'logos/vea.png', nombre: 'Vea', dominio: 'www.vea.com.ar', color: '#e30613' },
+  { id: 'jumbo', logo: 'logos/jumbo.png', nombre: 'Jumbo', dominio: 'www.jumbo.com.ar', color: '#2e7d32' },
+  { id: 'dia', logo: 'logos/dia.png', nombre: 'Día', dominio: 'diaonline.supermercadosdia.com.ar', color: '#c8102e' },
+  { id: 'changomas', logo: 'logos/changomas.png', nombre: 'ChangoMás', dominio: 'www.masonline.com.ar', color: '#00953b' },
+  { id: 'elnene', logo: 'logos/elnene.png', nombre: 'El Nene', dominio: 'www.grupoelnene.com.ar', color: '#f28c00' },
 ];
 
 // Productos que buscamos en cada supermercado (canasta de almacén, limpieza e higiene).

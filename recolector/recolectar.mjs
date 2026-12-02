@@ -7,6 +7,7 @@
 
 import { writeFile, mkdir } from 'node:fs/promises';
 import { SUPERMERCADOS, BUSQUEDAS } from './supermercados.mjs';
+import { CATEGORIAS, categoriaDe } from './categorias.mjs';
 
 const POR_PAGINA = 50; // máximo que permite la plataforma por consulta
 const PAGINAS = 2; // 2 páginas = hasta 100 productos por búsqueda
@@ -51,6 +52,7 @@ async function buscar(super_, termino) {
           ean,
           nombre: (prod.productName ?? item.name ?? '').trim(),
           marca: (prod.brand ?? '').trim(),
+          categoria: categoriaDe(prod.categories?.[0]),
           imagen: achicarImagen(item.images?.[0]?.imageUrl),
           precio: Math.round(oferta.Price * 100) / 100,
           // Algunas webs cargan "precios de lista" absurdos; solo lo guardamos si es razonable (hasta 2,5 veces el precio).
@@ -108,10 +110,11 @@ async function main() {
       for (const r of listas.flat()) {
         let prod = productos.get(r.ean);
         if (!prod) {
-          prod = { ean: r.ean, nombre: r.nombre, marca: r.marca, imagen: r.imagen, precios: {} };
+          prod = { ean: r.ean, nombre: r.nombre, marca: r.marca, imagen: r.imagen, votos: {}, precios: {} };
           productos.set(r.ean, prod);
         }
         if (!prod.imagen && r.imagen) prod.imagen = r.imagen;
+        prod.votos[r.categoria] = (prod.votos[r.categoria] ?? 0) + 1;
         // Preferimos un nombre que no esté todo en MAYÚSCULAS (se lee mejor).
         const enMayusculas = (t) => t === t.toUpperCase();
         if (enMayusculas(prod.nombre) && !enMayusculas(r.nombre)) prod.nombre = r.nombre;
@@ -128,6 +131,15 @@ async function main() {
     }),
   );
 
+  // Cada súper "vota" una categoría; gana la más votada (dejando "otros" como última opción).
+  for (const prod of productos.values()) {
+    const votos = Object.entries(prod.votos).sort(
+      ([a, x], [b, y]) => (a === 'otros') - (b === 'otros') || y - x,
+    );
+    prod.categoria = votos[0]?.[0] ?? 'otros';
+    delete prod.votos;
+  }
+
   // Ordenamos: primero los productos que están en más supermercados.
   const lista = [...productos.values()].sort(
     (a, b) => Object.keys(b.precios).length - Object.keys(a.precios).length || a.nombre.localeCompare(b.nombre),
@@ -135,7 +147,14 @@ async function main() {
 
   const datos = {
     generado: new Date().toISOString(),
-    supermercados: SUPERMERCADOS.map(({ id, nombre, color, dominio }) => ({ id, nombre, color, web: `https://${dominio}` })),
+    supermercados: SUPERMERCADOS.map(({ id, nombre, color, dominio, logo }) => ({
+      id,
+      nombre,
+      color,
+      logo,
+      web: `https://${dominio}`,
+    })),
+    categorias: CATEGORIAS,
     productos: lista,
   };
 
@@ -144,6 +163,9 @@ async function main() {
   const enVarios = lista.filter((p) => Object.keys(p.precios).length >= 2).length;
   console.log(`\nTotal: ${lista.length} productos distintos (${enVarios} en 2 o más supermercados).`);
   console.table(resumen);
+  const porCategoria = {};
+  for (const p of lista) porCategoria[p.categoria] = (porCategoria[p.categoria] ?? 0) + 1;
+  console.table(porCategoria);
 }
 
 main().catch((err) => {

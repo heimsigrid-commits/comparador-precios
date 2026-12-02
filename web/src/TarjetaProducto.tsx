@@ -1,5 +1,6 @@
 // Muestra un producto con su precio en cada supermercado.
 import type { Producto, Supermercado } from './tipos';
+import { Logo } from './Logo';
 import { pesos, preciosOrdenados } from './logica';
 
 interface Props {
@@ -42,24 +43,33 @@ export function TarjetaProducto({ producto, supers, cantidad, onCambiarCantidad 
         </div>
       </div>
 
-      <ul className="precios">
+      {/* Gráfico de barras: el largo de cada barra es proporcional al precio */}
+      <ul className="barras" aria-label="Precio en cada supermercado">
         {precios.map((p, i) => {
           const s = supers.get(p.superId);
           if (!s) return null;
           const dif = p.precio - masBarato;
+          const esMejor = i === 0 && precios.length > 1;
           return (
-            <li key={p.superId} className={i === 0 ? 'precio mejor' : 'precio'}>
-              <span className="punto" style={{ background: s.color }} aria-hidden="true" />
-              <a className="super" href={s.web + p.url} target="_blank" rel="noreferrer">
-                {s.nombre}
+            <li key={p.superId} className={esMejor ? 'barra-fila mejor' : 'barra-fila'}>
+              <a className="barra-super" href={s.web + p.url} target="_blank" rel="noreferrer" title={`Ver en ${s.nombre}`}>
+                <Logo super_={s} />
+                <span className="barra-nombre">{s.nombre}</span>
               </a>
-              {!p.disponible && <span className="etiqueta gris">sin stock online</span>}
-              {i === 0 && precios.length > 1 && <span className="etiqueta verde">Más barato</span>}
-              <span className="monto">
-                {p.precioLista && <s>{pesos(p.precioLista)}</s>}
-                {pesos(p.precio)}
-                {dif > 0 && <small> +{pesos(dif)}</small>}
-              </span>
+              <div className="barra-pista">
+                <div className="barra" style={{ width: `${(p.precio / masCaro) * 100}%` }}>
+                  {esMejor && <span className="barra-marca">Más barato</span>}
+                </div>
+              </div>
+              <div className="barra-valor">
+                <b>{pesos(p.precio)}</b>
+                {p.precioLista ? (
+                  <s>{pesos(p.precioLista)}</s>
+                ) : dif > 0 ? (
+                  <small>+{pesos(dif)}</small>
+                ) : null}
+                {!p.disponible && <small className="sin-stock">sin stock online</small>}
+              </div>
             </li>
           );
         })}
