@@ -63,7 +63,7 @@ export function TarjetaProducto({ producto, supers, modo, cerca, cantidad, onCam
           // En el local y con ubicación: sucursal de donde sale el precio
           const deSucursal = modo === 'gondola' ? gondolaCerca(gondola, cerca) : null;
           const sucursal = deSucursal ? cerca!.sucursales[deSucursal.sucursal] : null;
-          const href = online ? s.web + online.url : s.web;
+          const href = online ? s.web + online.url : gondola?.url ? s.web + gondola.url : s.web;
           const sinDato = f.precio === null;
           const esMejor = i === 0 && !sinDato && conPrecio.length > 1;
           const dif = sinDato ? 0 : f.precio! - masBarato;
@@ -115,6 +115,14 @@ export function TarjetaProducto({ producto, supers, modo, cerca, cantidad, onCam
                     {!deSucursal && modo === 'gondola' && gondola && gondola.max > gondola.min && (
                       <small title={`Precio informado en ${gondola.sucursales} sucursales del Gran La Plata`}>
                         hasta {pesos(gondola.max)} según sucursal
+                      </small>
+                    )}
+                    {modo === 'gondola' && gondola?.nombreEnSuper && (
+                      <small
+                        className="por-nombre"
+                        title={`${s.nombre} no publica el código de barras: lo comparamos por el nombre "${gondola.nombreEnSuper}"`}
+                      >
+                        comparado por nombre
                       </small>
                     )}
                     {modo === 'gondola' && gondola?.promo && (

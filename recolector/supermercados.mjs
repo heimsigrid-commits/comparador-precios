@@ -1,7 +1,11 @@
 // Lista de supermercados.
-// Los que usan la plataforma VTEX se recorren con recolectar.mjs: para sumar uno nuevo
-// con la misma plataforma, alcanza con agregar una línea acá.
-// Los marcados con soloGondola no tienen catálogo VTEX: solo traen precios de góndola (gondola.mjs).
+// "plataforma" dice cómo se lee su catálogo online (recolectar.mjs):
+//   vtex (o sin indicar): Carrefour, Disco, Vea, Jumbo, Día, ChangoMás, El Nene. Para sumar otro con
+//                         la misma plataforma alcanza con agregar una línea acá.
+//   coto:                 buscador propio de Coto (trae código de barras).
+//   maxiconsumo:          catálogo de la sucursal La Plata (no trae código de barras: se empareja por nombre).
+// Los marcados con soloGondola no tienen catálogo online útil para La Plata:
+// solo traen precios de góndola de Precios Claros (gondola.mjs).
 export const SUPERMERCADOS = [
   { id: 'carrefour', logo: 'logos/carrefour.svg', nombre: 'Carrefour', dominio: 'www.carrefour.com.ar', color: '#1e4fa3' },
   { id: 'disco', logo: 'logos/disco.png', nombre: 'Disco', dominio: 'www.disco.com.ar', color: '#d7282f' },
@@ -10,7 +14,17 @@ export const SUPERMERCADOS = [
   { id: 'dia', logo: 'logos/dia.png', nombre: 'Día', dominio: 'diaonline.supermercadosdia.com.ar', color: '#c8102e' },
   { id: 'changomas', logo: 'logos/changomas.png', nombre: 'ChangoMás', dominio: 'www.masonline.com.ar', color: '#00953b' },
   { id: 'elnene', logo: 'logos/elnene.png', nombre: 'El Nene', dominio: 'www.grupoelnene.com.ar', color: '#f28c00' },
-  { id: 'coto', logo: 'logos/coto.png', nombre: 'Coto', dominio: 'www.coto.com.ar', color: '#c4161c', soloGondola: true },
+  { id: 'coto', logo: 'logos/coto.png', nombre: 'Coto', dominio: 'www.coto.com.ar', color: '#c4161c', plataforma: 'coto' },
+  {
+    id: 'maxiconsumo',
+    logo: 'logos/maxiconsumo.png',
+    nombre: 'Maxiconsumo',
+    dominio: 'www.maxiconsumo.com/sucursal_la_plata',
+    color: '#0b3c8c',
+    plataforma: 'maxiconsumo',
+  },
+  // La Coope en Casa solo envía en Bahía Blanca: para La Plata usamos los precios de su local (Av. 7 1224).
+  { id: 'coope', logo: 'logos/coope.png', nombre: 'La Coope', dominio: 'www.cooperativaobrera.coop', color: '#e2001a', soloGondola: true },
 ];
 
 // Productos que buscamos en cada supermercado (canasta de almacén, limpieza e higiene).

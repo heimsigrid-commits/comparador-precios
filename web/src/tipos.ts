@@ -29,6 +29,8 @@ export interface PrecioGondola {
   sucursales: number; // en cuántas sucursales se informó
   // Precio en cada sucursal, agrupado: [[precio, [nº de sucursal, ...]], ...] (nº = posición en Datos.sucursales)
   porSucursal?: [number, number[]][];
+  url?: string; // link al producto (Maxiconsumo, que publica precios de su sucursal)
+  nombreEnSuper?: string; // si se emparejó por nombre: cómo lo llama ese súper
   promo?: { precio: number; leyenda: string };
 }
 

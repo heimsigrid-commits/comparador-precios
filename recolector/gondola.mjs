@@ -35,6 +35,7 @@ function superDe(idComercio, bandera) {
   if (idComercio === '11') return 'changomas';
   if (idComercio === '12') return 'coto';
   if (idComercio === '15') return 'dia';
+  if (idComercio === '13') return 'coope'; // Cooperativa Obrera
   return null;
 }
 

@@ -8,6 +8,9 @@
 import { writeFile, mkdir } from 'node:fs/promises';
 import { SUPERMERCADOS, BUSQUEDAS } from './supermercados.mjs';
 import { CATEGORIAS, categoriaDe } from './categorias.mjs';
+import { buscarCoto } from './coto.mjs';
+import { buscarMaxiconsumo } from './maxiconsumo.mjs';
+import { crearIndice, emparejar } from './emparejar.mjs';
 
 const POR_PAGINA = 50; // máximo que permite la plataforma por consulta
 const PAGINAS = 2; // 2 páginas = hasta 100 productos por búsqueda
@@ -35,6 +38,11 @@ async function pedirJson(url, intentos = 3) {
 
 // Busca un término en un supermercado y devuelve los productos con precio.
 async function buscar(super_, termino) {
+  if (super_.plataforma === 'coto') return buscarCoto(super_, termino, pedirJson);
+  return buscarVtex(super_, termino);
+}
+
+async function buscarVtex(super_, termino) {
   const resultados = [];
   for (let p = 0; p < PAGINAS; p++) {
     const desde = p * POR_PAGINA;
@@ -94,7 +102,7 @@ async function main() {
   const resumen = {};
 
   await Promise.all(
-    SUPERMERCADOS.filter((s) => !s.soloGondola).map(async (s) => {
+    SUPERMERCADOS.filter((s) => !s.soloGondola && s.plataforma !== 'maxiconsumo').map(async (s) => {
       let errores = 0;
       const tareas = BUSQUEDAS.map((t) => async () => {
         try {
@@ -142,6 +150,9 @@ async function main() {
     delete prod.votos;
   }
 
+  // Maxiconsumo no publica códigos de barras: emparejamos sus productos por nombre.
+  resumen['Maxiconsumo'] = await sumarMaxiconsumo([...productos.values()]);
+
   // Ordenamos: primero los productos que están en más supermercados.
   const lista = [...productos.values()].sort(
     (a, b) => Object.keys(b.precios).length - Object.keys(a.precios).length || a.nombre.localeCompare(b.nombre),
@@ -168,6 +179,41 @@ async function main() {
   const porCategoria = {};
   for (const p of lista) porCategoria[p.categoria] = (porCategoria[p.categoria] ?? 0) + 1;
   console.table(porCategoria);
+}
+
+// Precios de Maxiconsumo La Plata. Son de su sucursal (precio en el local), por unidad;
+// el precio "por bulto cerrado" se muestra como promo.
+async function sumarMaxiconsumo(productos) {
+  let errores = 0;
+  const tareas = BUSQUEDAS.map((t) => async () => {
+    try {
+      return await buscarMaxiconsumo(t);
+    } catch (err) {
+      errores++;
+      console.warn(`  ⚠ Maxiconsumo / "${t}": ${err.message}`);
+      return [];
+    }
+  });
+  const encontrados = new Map((await enParalelo(tareas, 3)).flat().map((x) => [x.id, x]));
+  const indice = crearIndice(productos);
+  let cantidad = 0;
+  for (const x of encontrados.values()) {
+    const prod = emparejar(indice, x.nombre);
+    if (!prod || prod.precios.maxiconsumo) continue;
+    cantidad++;
+    prod.precios.maxiconsumo = {
+      gondola: {
+        min: x.precio,
+        max: x.precio,
+        sucursales: 1,
+        url: x.url,
+        nombreEnSuper: x.nombre, // para mostrar con qué nombre lo publica Maxiconsumo
+        ...(x.precioBulto ? { promo: { precio: x.precioBulto, leyenda: 'Comprando el bulto cerrado' } } : {}),
+      },
+    };
+  }
+  console.log(`✔ Maxiconsumo: ${cantidad} productos emparejados de ${encontrados.size} encontrados (${errores} errores)`);
+  return { productos: cantidad, errores };
 }
 
 main().catch((err) => {

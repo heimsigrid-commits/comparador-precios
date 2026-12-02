@@ -384,3 +384,5 @@ a.super:hover { text-decoration: underline; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .cuenta-error { color: #ff8a80; } }
 :root[data-theme='dark'] .cuenta-error { color: #ff8a80; }
 .cuenta-botones { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.por-nombre { font-style: italic; text-decoration: underline dotted; cursor: help; }
