@@ -269,7 +269,7 @@ export default function Ubicacion({ datos, supers, ubicacion, onElegir, onCerrar
             })}
           </ul>
           <p className="nota">
-            Distancias en línea recta. Jumbo no tiene sucursal en La Plata; Maxiconsumo todavía no está en el mapa.
+            Distancias en línea recta. Jumbo no tiene sucursal en La Plata.
           </p>
         </>
       )}

@@ -196,7 +196,16 @@ async function main() {
     }
     // Sumamos las sucursales cargadas a mano (cadenas que no informan a Precios Claros).
     // Se agregan al final, así no cambian los números de las sucursales con precios.
-    for (const extra of SUCURSALES_EXTRA) sucursales.push({ ...extra, sinPrecios: true });
+    for (const { conPrecios, ...extra } of SUCURSALES_EXTRA) {
+      const idx = sucursales.length;
+      sucursales.push(conPrecios ? extra : { ...extra, sinPrecios: true });
+      if (!conPrecios) continue;
+      // Los precios de esa cadena son de esta sucursal: los atamos a ella para mostrar la distancia
+      for (const p of datos.productos) {
+        const g = p.precios[extra.superId]?.gondola;
+        if (g && !g.porSucursal) g.porSucursal = [[g.min, [idx]]];
+      }
+    }
     datos.gondolaActualizada = fecha;
     datos.sucursales = sucursales;
     await writeFile(archivo, JSON.stringify(datos));

@@ -1,5 +1,7 @@
 // Sucursales cargadas a mano: cadenas que no informan a Precios Claros.
-// Para estas no tenemos precio por sucursal: se usan para el mapa y para calcular la distancia.
+// Se usan para el mapa y para calcular la distancia.
+// conPrecios: true = los precios que juntamos de esa cadena son de esta sucursal (Maxiconsumo publica
+// los de su sucursal La Plata). Si no, se muestra como "sin precios por sucursal".
 // Las coordenadas se pueden sacar de Google Maps o OpenStreetMap (clic derecho sobre el lugar).
 
 export const SUCURSALES_EXTRA = [
@@ -13,6 +15,16 @@ export const SUCURSALES_EXTRA = [
     lat: -34.9582833,
     lon: -57.9818921,
   },
-  // Pendiente: resto de las sucursales de El Nene, Maxiconsumo (Av. 13 y 517), Nini (Av. 520 e/ 23 y 25),
-  // Cooperativa Obrera y Vital, cuando sumemos esas cadenas.
+  {
+    id: 'maxiconsumo-laplata',
+    superId: 'maxiconsumo',
+    nombre: 'Maxiconsumo La Plata',
+    formato: 'Maxiconsumo',
+    direccion: 'Av. 13 y 517',
+    localidad: 'Ringuelet',
+    lat: -34.8935,
+    lon: -57.9922,
+    conPrecios: true,
+  },
+  // Pendiente: resto de las sucursales de El Nene; Nini y Vital si los sumamos.
 ];
