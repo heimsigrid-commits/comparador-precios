@@ -1,0 +1,124 @@
+// Mi lista de compras: cuánto sale en cada supermercado y dónde conviene.
+import type { Datos, Lista, Producto, Supermercado } from './tipos';
+import { calcularLista, pesos } from './logica';
+
+interface Props {
+  datos: Datos;
+  productosPorEan: Map<string, Producto>;
+  supers: Map<string, Supermercado>;
+  lista: Lista;
+  onCambiarCantidad: (ean: string, cantidad: number) => void;
+  onVaciar: () => void;
+}
+
+export function MiLista({ datos, productosPorEan, supers, lista, onCambiarCantidad, onVaciar }: Props) {
+  const eans = Object.keys(lista).filter((e) => productosPorEan.has(e));
+
+  if (eans.length === 0) {
+    return (
+      <section className="lista vacia">
+        <h2>Mi lista</h2>
+        <p>Todavía no agregaste productos. Buscá algo y tocá <b>“Agregar a mi lista”</b>.</p>
+        <p>Acá vas a ver en qué supermercado te sale más barato el total.</p>
+      </section>
+    );
+  }
+
+  const { porSuper, mejorCombinacion } = calcularLista(datos, productosPorEan, lista);
+  const completos = porSuper.filter((t) => t.faltan.length === 0);
+  const ganador = completos[0];
+  const masCaroCompleto = completos[completos.length - 1];
+  const sueltos = porSuper.filter((t) => t.faltan.length > 0 && t.tiene > 0);
+  const supersEnCombinacion = new Set(mejorCombinacion.compras.map((c) => c.superId));
+
+  return (
+    <section className="lista">
+      <div className="lista-cabecera">
+        <h2>Mi lista ({eans.length})</h2>
+        <button className="enlace" onClick={onVaciar}>
+          Vaciar
+        </button>
+      </div>
+
+      {ganador ? (
+        <div className="recomendacion">
+          <p className="chico">Te conviene ir a</p>
+          <p className="grande">
+            <span className="punto" style={{ background: supers.get(ganador.superId)?.color }} />
+            {supers.get(ganador.superId)?.nombre}
+          </p>
+          <p>
+            Total: <b>{pesos(ganador.total)}</b>
+            {masCaroCompleto && masCaroCompleto !== ganador && (
+              <>
+                {' '}· ahorrás <b>{pesos(masCaroCompleto.total - ganador.total)}</b> frente a{' '}
+                {supers.get(masCaroCompleto.superId)?.nombre}
+              </>
+            )}
+          </p>
+        </div>
+      ) : (
+        <div className="recomendacion aviso">
+          <p>Ningún supermercado tiene todos los productos de tu lista. Mirá abajo cuál tiene más.</p>
+        </div>
+      )}
+
+      <h3>Total por supermercado</h3>
+      <ul className="totales">
+        {[...completos, ...sueltos].map((t) => {
+          const s = supers.get(t.superId)!;
+          return (
+            <li key={t.superId} className={t === ganador ? 'total mejor' : 'total'}>
+              <span className="punto" style={{ background: s.color }} />
+              <span className="super">{s.nombre}</span>
+              {t.faltan.length > 0 && (
+                <span className="etiqueta gris" title={'No tiene: ' + t.faltan.join(', ')}>
+                  le falta{t.faltan.length > 1 ? 'n' : ''} {t.faltan.length}
+                </span>
+              )}
+              <span className="monto">{pesos(t.total)}</span>
+            </li>
+          );
+        })}
+      </ul>
+
+      {supersEnCombinacion.size > 1 && ganador && mejorCombinacion.total < ganador.total && (
+        <p className="nota">
+          Si comprás cada producto donde está más barato ({supersEnCombinacion.size} supermercados) gastarías{' '}
+          <b>{pesos(mejorCombinacion.total)}</b>, {pesos(ganador.total - mejorCombinacion.total)} menos que yendo
+          solo a {supers.get(ganador.superId)?.nombre}.
+        </p>
+      )}
+
+      <h3>Productos</h3>
+      <ul className="items">
+        {eans.map((ean) => {
+          const p = productosPorEan.get(ean)!;
+          const cantidad = lista[ean];
+          const compra = mejorCombinacion.compras.find((c) => c.ean === ean);
+          return (
+            <li key={ean} className="item">
+              <div className="item-texto">
+                <span>{p.nombre}</span>
+                {compra && (
+                  <small>
+                    Más barato en {supers.get(compra.superId)?.nombre}: {pesos(compra.subtotal / cantidad)}
+                  </small>
+                )}
+              </div>
+              <div className="contador chico">
+                <button onClick={() => onCambiarCantidad(ean, cantidad - 1)} aria-label="Quitar uno">
+                  −
+                </button>
+                <span>{cantidad}</span>
+                <button onClick={() => onCambiarCantidad(ean, cantidad + 1)} aria-label="Agregar uno">
+                  +
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

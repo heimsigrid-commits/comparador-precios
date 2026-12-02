@@ -1,0 +1,4 @@
+node_modules
+dist
+# Los precios se generan con el recolector (npm run recolectar); no se guardan en GitHub.
+public/datos
