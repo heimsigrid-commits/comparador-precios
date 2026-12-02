@@ -355,3 +355,32 @@ a.super:hover { text-decoration: underline; }
   background: #12a150; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .4);
 }
 .leaflet-container { font: inherit; }
+
+/* Cuenta */
+.cuenta-boton {
+  margin-left: auto; display: flex; align-items: center; gap: 8px;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 999px;
+  padding: 6px 14px; font-size: 13px; font-weight: 600;
+}
+.cuenta-boton.con-sesion { padding-left: 5px; }
+.avatar {
+  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--acento); color: var(--acento-texto); font-size: 12px; font-weight: 800;
+}
+.cuenta {
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; box-shadow: var(--sombra);
+  padding: clamp(16px, 3vw, 28px); display: grid; gap: 14px; max-width: 520px;
+}
+.cuenta h2 { font-size: clamp(22px, 3.2vw, 30px); }
+.cuenta p { margin: 0; }
+.cuenta .volver { justify-self: start; }
+.cuenta-pestanas { justify-self: start; }
+.cuenta-formulario { display: grid; gap: 12px; }
+.cuenta-formulario label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.cuenta-formulario small { color: var(--suave); font-weight: 400; }
+.cuenta-formulario .caja-busqueda { margin: 0; }
+.cuenta-error { color: #b42318; font-size: 14px; }
+.cuenta-ok { color: var(--acento); font-size: 14px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .cuenta-error { color: #ff8a80; } }
+:root[data-theme='dark'] .cuenta-error { color: #ff8a80; }
+.cuenta-botones { display: flex; gap: 10px; flex-wrap: wrap; }

@@ -10,6 +10,7 @@
     "recolectar": "node --no-warnings ../recolector/recolectar.mjs && node --no-warnings ../recolector/gondola.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.86.0",
     "leaflet": "^1.9.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

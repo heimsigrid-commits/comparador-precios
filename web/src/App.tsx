@@ -1,9 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
 import type { Datos, Lista, Modo, Ubicacion as TUbicacion } from './tipos';
 import { buscar, calcularCercania, indexar } from './logica';
 import { TarjetaProducto } from './TarjetaProducto';
 import { MiLista } from './MiLista';
 import { Resumen } from './Resumen';
+import { Cuenta } from './Cuenta';
+import { guardarPreferencias, leerPreferencias, supabase } from './supabase';
 // El mapa se carga recién cuando se abre (así la página inicial es más liviana)
 const Ubicacion = lazy(() => import('./Ubicacion'));
 
@@ -37,6 +40,15 @@ function leerUbicacion(): TUbicacion | null {
   }
 }
 
+// Junta la lista guardada en la cuenta con la de este dispositivo (si un producto está en las dos, queda la cantidad mayor)
+function combinarListas(a: Lista, b: Lista): Lista {
+  const r = { ...a };
+  for (const [ean, n] of Object.entries(b)) r[ean] = Math.max(r[ean] ?? 0, n);
+  return r;
+}
+
+type Vista = 'principal' | 'resumen' | 'ubicacion' | 'cuenta';
+
 export function App() {
   const [datos, setDatos] = useState<Datos | null>(null);
   const [error, setError] = useState(false);
@@ -45,10 +57,59 @@ export function App() {
   const [pestana, setPestana] = useState<'buscar' | 'lista'>('buscar');
   const [categoria, setCategoria] = useState<string | null>(null);
   const [limite, setLimite] = useState(40);
-  const [verResumen, setVerResumen] = useState(false);
+  const [vista, setVista] = useState<Vista>('principal');
   const [modo, setModo] = useState<Modo>(leerModo);
   const [ubicacion, setUbicacion] = useState<TUbicacion | null>(leerUbicacion);
-  const [verUbicacion, setVerUbicacion] = useState(false);
+  const [sesion, setSesion] = useState<Session | null>(null);
+  const [sincronizado, setSincronizado] = useState(false); // ya trajimos lo guardado en la cuenta
+  const [estadoGuardado, setEstadoGuardado] = useState<'guardado' | 'guardando' | 'error' | null>(null);
+
+  const irA = (v: Vista) => {
+    setVista(v);
+    window.scrollTo(0, 0);
+  };
+
+  // Sesión de usuario: Supabase la recuerda en el navegador
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSesion(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_evento, s) => setSesion(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  const usuario = sesion?.user.id ?? null;
+
+  // Al ingresar: traemos lo guardado en la cuenta y lo combinamos con lo de este dispositivo
+  useEffect(() => {
+    setSincronizado(false);
+    setEstadoGuardado(null);
+    if (!usuario) return;
+    let cancelado = false;
+    leerPreferencias()
+      .then((p) => {
+        if (cancelado) return;
+        if (p) {
+          setLista((l) => combinarListas(p.lista ?? {}, l));
+          setUbicacion((u) => u ?? p.ubicacion);
+          setModo(p.modo);
+        }
+        setSincronizado(true);
+      })
+      .catch(() => !cancelado && setEstadoGuardado('error'));
+    return () => {
+      cancelado = true;
+    };
+  }, [usuario]);
+
+  // Cada cambio se guarda en la cuenta (esperamos un momento para no guardar en cada clic)
+  useEffect(() => {
+    if (!usuario || !sincronizado) return;
+    setEstadoGuardado('guardando');
+    const t = setTimeout(() => {
+      guardarPreferencias(usuario, { lista, ubicacion, modo })
+        .then(() => setEstadoGuardado('guardado'))
+        .catch(() => setEstadoGuardado('error'));
+    }, 800);
+    return () => clearTimeout(t);
+  }, [usuario, sincronizado, lista, ubicacion, modo]);
 
   useEffect(() => {
     fetch('datos/productos.json')
@@ -124,6 +185,18 @@ export function App() {
             <p>Encontrá dónde te conviene hacer las compras</p>
           </div>
         </div>
+        <button className={'cuenta-boton' + (sesion ? ' con-sesion' : '')} onClick={() => irA('cuenta')} hidden={vista === 'cuenta'}>
+          {sesion ? (
+            <>
+              <span className="avatar" aria-hidden="true">
+                {(sesion.user.email ?? '?')[0].toUpperCase()}
+              </span>
+              Mi cuenta
+            </>
+          ) : (
+            'Ingresar'
+          )}
+        </button>
         <div className="modo" role="radiogroup" aria-label="¿Cómo vas a comprar?">
           <span className="modo-pregunta">¿Cómo vas a comprar?</span>
           <div className="modo-opciones">
@@ -137,11 +210,8 @@ export function App() {
         </div>
         <button
           className={'ubicacion-boton' + (ubicacion ? ' elegida' : '')}
-          onClick={() => {
-            setVerUbicacion(true);
-            window.scrollTo(0, 0);
-          }}
-          hidden={verUbicacion}
+          onClick={() => irA('ubicacion')}
+          hidden={vista === 'ubicacion'}
         >
           <span className="pin-chico" aria-hidden="true" />
           {ubicacion ? (
@@ -154,7 +224,7 @@ export function App() {
             </span>
           )}
         </button>
-        <nav className="pestanas" aria-label="Secciones" hidden={verResumen || verUbicacion}>
+        <nav className="pestanas" aria-label="Secciones" hidden={vista !== 'principal'}>
           <button className={pestana === 'buscar' ? 'activa' : ''} onClick={() => setPestana('buscar')}>
             Buscar
           </button>
@@ -167,22 +237,23 @@ export function App() {
       {error && <p className="mensaje">No se pudieron cargar los precios. Probá recargar la página.</p>}
       {!datos && !error && <p className="mensaje">Cargando precios…</p>}
 
-      {datos && verUbicacion && (
+      {vista === 'cuenta' && (
+        <Cuenta sesion={sesion} estadoGuardado={estadoGuardado} onCerrar={() => irA('principal')} />
+      )}
+
+      {datos && vista === 'ubicacion' && (
         <Suspense fallback={<p className="mensaje">Cargando el mapa…</p>}>
           <Ubicacion
             datos={datos}
             supers={supers}
             ubicacion={ubicacion}
             onElegir={setUbicacion}
-            onCerrar={() => {
-              setVerUbicacion(false);
-              window.scrollTo(0, 0);
-            }}
+            onCerrar={() => irA('principal')}
           />
         </Suspense>
       )}
 
-      {datos && verResumen && !verUbicacion && (
+      {datos && vista === 'resumen' && (
         <Resumen
           datos={datos}
           modo={modo}
@@ -190,11 +261,11 @@ export function App() {
           productosPorEan={productosPorEan}
           supers={supers}
           lista={lista}
-          onVolver={() => setVerResumen(false)}
+          onVolver={() => irA('principal')}
         />
       )}
 
-      {datos && !verResumen && !verUbicacion && (
+      {datos && vista === 'principal' && (
         <main className="contenido" data-pestana={pestana}>
           <section className="buscador">
             <input
@@ -276,10 +347,7 @@ export function App() {
               lista={lista}
               onCambiarCantidad={cambiarCantidad}
               onVaciar={() => setLista({})}
-              onVerResumen={() => {
-                setVerResumen(true);
-                window.scrollTo(0, 0);
-              }}
+              onVerResumen={() => irA('resumen')}
             />
           </aside>
         </main>
