@@ -4,8 +4,9 @@ Fecha de la prueba: 2 de diciembre de 2026
 
 ## Resumen
 
-Se pueden leer automáticamente los precios de **9 cadenas** desde sus catálogos online.
-Todas usan el **código de barras (EAN)** del producto, así que se puede comparar el mismo producto entre supermercados sin confusiones.
+Se pueden leer automáticamente los precios de **10 cadenas** desde sus catálogos online.
+Casi todas usan el **código de barras (EAN)** del producto, así que se puede comparar el mismo producto entre supermercados sin confusiones.
+Nini y Vital publican sus ofertas en revistas semanales en imágenes, que se pueden leer con inteligencia artificial.
 
 | Cadena | ¿Funciona? | Cómo | Dificultad |
 |---|---|---|---|
@@ -18,8 +19,8 @@ Todas usan el **código de barras (EAN)** del producto, así que se puede compar
 | Coto | ✅ Sí | Catálogo propio (formato distinto) | Media |
 | Maxiconsumo | ✅ Sí | Tienda online propia, con precios de la sucursal La Plata | Media |
 | Cooperativa Obrera (La Coope en Casa) | ✅ Sí | Tienda online propia | Media |
-| Vital | ⚠️ No público | Tienda VTEX, pero el catálogo parece pedir cuenta de cliente | Alta |
-| El Nene | ❓ Sin verificar | No encontramos web ni catálogo | Pendiente |
+| Vital | ⚠️ Parcial | Revista semanal de La Plata en imágenes (igual que Nini) | Alta |
+| El Nene | ✅ Sí | Catálogo VTEX (cadena local de La Plata) | Fácil |
 | Nini | ⚠️ Parcial | Revista semanal en imágenes (sin texto ni código de barras) | Alta |
 | Precios Claros (Gobierno) | ✅ Activo | Archivos diarios con precios por sucursal | Media (archivos pesados) |
 
@@ -79,10 +80,13 @@ Precios leídos de los catálogos online el 2/12/2026.
 ### Vital (revisado el 2/12/2026)
 - Tiene sucursal en La Plata y tienda online en la plataforma VTEX (tiendaonline.vital.com.ar).
 - A diferencia de las otras cadenas VTEX, su catálogo no responde sin elegir un "canal de venta". Parece requerir cuenta de cliente mayorista.
-- Queda para más adelante.
+- **Revista de ofertas de La Plata:** https://www.vital.com.ar/ofertas/la-plata/ publica folletos en PDF (6 vigentes al 2/12/2026). Los PDF no tienen texto: son imágenes, igual que Nini.
+- Se puede leer con el mismo sistema de inteligencia artificial que usemos para Nini.
 
-### El Nene
-- No encontramos sitio web ni catálogo online. Pendiente conseguir su web o redes.
+### El Nene (revisado el 2/12/2026)
+- Cadena local de La Plata (Av. 60 esq. 146). Tienda online: https://www.grupoelnene.com.ar
+- Usa la **plataforma VTEX**, igual que Carrefour o Día, así que entra con el mismo recolector. Trae código de barras.
+- Ejemplo: Yerba Playadito Suave 500 g → **$2.599,90**, más barata que todas las cadenas VTEX del relevamiento. Suave 1 kg → $5.199,90.
 
 ### Nini (revisado el 2/12/2026)
 - Fuente: https://www.nini.com.ar/revistaonline
@@ -104,7 +108,7 @@ Precios leídos de los catálogos online el 2/12/2026.
 - Antes de publicar la app hay que revisar los **términos de uso** de cada sitio. Precios Claros, al ser datos abiertos, no tiene ese problema.
 
 ## Recomendación para la Etapa 2
-1. Empezar con las **6 cadenas VTEX**, que se resuelven con un solo recolector.
+1. Empezar con las **7 cadenas VTEX** (incluida El Nene), que se resuelven con un solo recolector.
 2. Sumar **Coto**, **Maxiconsumo** y **La Coope en Casa**, cada una con su recolector propio.
 3. Usar **Precios Claros** para la lista de sucursales de La Plata (para el mapa) y para comparar precios por sucursal.
-4. Sumar **Nini** más adelante, leyendo su revista semanal con inteligencia artificial y mostrando sus precios como "ofertas de la revista".
+4. Sumar **Nini y Vital** más adelante, leyendo su revista semanal con inteligencia artificial y mostrando sus precios como "ofertas de la revista".
