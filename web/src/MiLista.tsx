@@ -1,11 +1,12 @@
 // Mi lista de compras: cuánto sale en cada supermercado y dónde conviene.
 import type { Datos, Lista, Modo, Producto, Supermercado } from './tipos';
-import { calcularLista, NOMBRE_MODO, pesos } from './logica';
+import { calcularLista, kilometros, NOMBRE_MODO, pesos, type Cercania } from './logica';
 import { Logo } from './Logo';
 
 interface Props {
   datos: Datos;
   modo: Modo;
+  cerca: Cercania | null;
   productosPorEan: Map<string, Producto>;
   supers: Map<string, Supermercado>;
   lista: Lista;
@@ -17,6 +18,7 @@ interface Props {
 export function MiLista({
   datos,
   modo,
+  cerca,
   productosPorEan,
   supers,
   lista,
@@ -36,7 +38,7 @@ export function MiLista({
     );
   }
 
-  const { porSuper, mejorCombinacion } = calcularLista(datos, productosPorEan, lista, modo);
+  const { porSuper, mejorCombinacion } = calcularLista(datos, productosPorEan, lista, modo, cerca);
   const completos = porSuper.filter((t) => t.faltan.length === 0);
   const ganador = completos[0];
   const masCaroCompleto = completos[completos.length - 1];
@@ -86,10 +88,16 @@ export function MiLista({
       <ul className="totales">
         {[...completos, ...sueltos].map((t) => {
           const s = supers.get(t.superId)!;
+          const suc = cerca?.masCercana.get(t.superId);
           return (
             <li key={t.superId} className={t === ganador ? 'total mejor' : 'total'}>
               <Logo super_={s} tamano={24} />
-              <span className="super">{s.nombre}</span>
+              <span className="super">
+                {s.nombre}
+                {modo === 'gondola' && suc !== undefined && (
+                  <small title={cerca!.sucursales[suc].direccion}> · a {kilometros(cerca!.km[suc])}</small>
+                )}
+              </span>
               {t.faltan.length > 0 && (
                 <span className="etiqueta gris" title={'Sin precio: ' + t.faltan.join(', ')}>
                   sin precio de {t.faltan.length}

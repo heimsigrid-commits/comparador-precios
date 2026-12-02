@@ -1,19 +1,20 @@
 // Muestra un producto con su precio en cada supermercado, según cómo compra la persona
 // (en el local o online). El otro precio se muestra chico, para comparar.
 import type { Modo, Producto, Supermercado } from './tipos';
-import { otroModo, pesos, precioSegun, preciosOrdenados } from './logica';
+import { gondolaCerca, kilometros, otroModo, pesos, precioSegun, preciosOrdenados, type Cercania } from './logica';
 import { Logo } from './Logo';
 
 interface Props {
   producto: Producto;
   supers: Map<string, Supermercado>;
   modo: Modo;
+  cerca: Cercania | null; // null si la persona no eligió su ubicación
   cantidad: number;
   onCambiarCantidad: (ean: string, cantidad: number) => void;
 }
 
-export function TarjetaProducto({ producto, supers, modo, cantidad, onCambiarCantidad }: Props) {
-  const filas = preciosOrdenados(producto, modo);
+export function TarjetaProducto({ producto, supers, modo, cerca, cantidad, onCambiarCantidad }: Props) {
+  const filas = preciosOrdenados(producto, modo, cerca);
   const conPrecio = filas.filter((f) => f.precio !== null);
   const masBarato = conPrecio[0]?.precio ?? 0;
   const masCaro = conPrecio[conPrecio.length - 1]?.precio ?? 0;
@@ -58,7 +59,10 @@ export function TarjetaProducto({ producto, supers, modo, cantidad, onCambiarCan
           if (!s) return null;
           const online = f.info.online;
           const gondola = f.info.gondola;
-          const otro = precioSegun(f.info, otroModo(modo));
+          const otro = precioSegun(f.info, otroModo(modo), cerca);
+          // En el local y con ubicación: sucursal de donde sale el precio
+          const deSucursal = modo === 'gondola' ? gondolaCerca(gondola, cerca) : null;
+          const sucursal = deSucursal ? cerca!.sucursales[deSucursal.sucursal] : null;
           const href = online ? s.web + online.url : s.web;
           const sinDato = f.precio === null;
           const esMejor = i === 0 && !sinDato && conPrecio.length > 1;
@@ -95,7 +99,20 @@ export function TarjetaProducto({ producto, supers, modo, cantidad, onCambiarCan
                         {otro !== null && `${etiquetaOtro} ${pesos(otro)}`}
                       </small>
                     )}
-                    {modo === 'gondola' && gondola && gondola.max > gondola.min && (
+                    {deSucursal && sucursal && (
+                      <small
+                        className="sucursal"
+                        title={`Sucursal más cercana que tiene este producto: ${sucursal.direccion}, ${sucursal.localidad}`}
+                      >
+                        {sucursal.direccion} · {kilometros(deSucursal.km)}
+                      </small>
+                    )}
+                    {deSucursal && gondola && gondola.min < deSucursal.precio && (
+                      <small title="Precio más bajo de esta cadena en el Gran La Plata">
+                        en otra sucursal {pesos(gondola.min)}
+                      </small>
+                    )}
+                    {!deSucursal && modo === 'gondola' && gondola && gondola.max > gondola.min && (
                       <small title={`Precio informado en ${gondola.sucursales} sucursales del Gran La Plata`}>
                         hasta {pesos(gondola.max)} según sucursal
                       </small>

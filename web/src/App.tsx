@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { Datos, Lista, Modo } from './tipos';
-import { buscar, indexar } from './logica';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import type { Datos, Lista, Modo, Ubicacion as TUbicacion } from './tipos';
+import { buscar, calcularCercania, indexar } from './logica';
 import { TarjetaProducto } from './TarjetaProducto';
 import { MiLista } from './MiLista';
 import { Resumen } from './Resumen';
+// El mapa se carga recién cuando se abre (así la página inicial es más liviana)
+const Ubicacion = lazy(() => import('./Ubicacion'));
 
 const CLAVE_LISTA = 'comparador-lista-v1';
 const CLAVE_MODO = 'comparador-modo-v1';
+const CLAVE_UBICACION = 'comparador-ubicacion-v1';
 
 // La lista se guarda en el navegador, así no se pierde al recargar la página.
 function leerLista(): Lista {
@@ -25,6 +28,15 @@ function leerModo(): Modo {
   }
 }
 
+function leerUbicacion(): TUbicacion | null {
+  try {
+    const u = JSON.parse(localStorage.getItem(CLAVE_UBICACION) ?? 'null');
+    return u && typeof u.lat === 'number' && typeof u.lon === 'number' ? u : null;
+  } catch {
+    return null;
+  }
+}
+
 export function App() {
   const [datos, setDatos] = useState<Datos | null>(null);
   const [error, setError] = useState(false);
@@ -35,6 +47,8 @@ export function App() {
   const [limite, setLimite] = useState(40);
   const [verResumen, setVerResumen] = useState(false);
   const [modo, setModo] = useState<Modo>(leerModo);
+  const [ubicacion, setUbicacion] = useState<TUbicacion | null>(leerUbicacion);
+  const [verUbicacion, setVerUbicacion] = useState(false);
 
   useEffect(() => {
     fetch('datos/productos.json')
@@ -59,9 +73,19 @@ export function App() {
     }
   }, [modo]);
 
+  useEffect(() => {
+    try {
+      if (ubicacion) localStorage.setItem(CLAVE_UBICACION, JSON.stringify(ubicacion));
+      else localStorage.removeItem(CLAVE_UBICACION);
+    } catch {
+      /* sin almacenamiento: la ubicación vale mientras la página esté abierta */
+    }
+  }, [ubicacion]);
+
   const indice = useMemo(() => (datos ? indexar(datos) : []), [datos]);
   const productosPorEan = useMemo(() => new Map(datos?.productos.map((p) => [p.ean, p])), [datos]);
   const supers = useMemo(() => new Map(datos?.supermercados.map((s) => [s.id, s])), [datos]);
+  const cerca = useMemo(() => (datos ? calcularCercania(datos, ubicacion) : null), [datos, ubicacion]);
   const resultados = useMemo(
     () => buscar(indice, consulta, categoria, limite + 1),
     [indice, consulta, categoria, limite],
@@ -111,7 +135,26 @@ export function App() {
             </button>
           </div>
         </div>
-        <nav className="pestanas" aria-label="Secciones" hidden={verResumen}>
+        <button
+          className={'ubicacion-boton' + (ubicacion ? ' elegida' : '')}
+          onClick={() => {
+            setVerUbicacion(true);
+            window.scrollTo(0, 0);
+          }}
+          hidden={verUbicacion}
+        >
+          <span className="pin-chico" aria-hidden="true" />
+          {ubicacion ? (
+            <span>
+              Cerca de <b>{ubicacion.nombre}</b> <u>cambiar</u>
+            </span>
+          ) : (
+            <span>
+              <b>Elegí tu ubicación</b> para ver los precios de tu zona
+            </span>
+          )}
+        </button>
+        <nav className="pestanas" aria-label="Secciones" hidden={verResumen || verUbicacion}>
           <button className={pestana === 'buscar' ? 'activa' : ''} onClick={() => setPestana('buscar')}>
             Buscar
           </button>
@@ -124,10 +167,26 @@ export function App() {
       {error && <p className="mensaje">No se pudieron cargar los precios. Probá recargar la página.</p>}
       {!datos && !error && <p className="mensaje">Cargando precios…</p>}
 
-      {datos && verResumen && (
+      {datos && verUbicacion && (
+        <Suspense fallback={<p className="mensaje">Cargando el mapa…</p>}>
+          <Ubicacion
+            datos={datos}
+            supers={supers}
+            ubicacion={ubicacion}
+            onElegir={setUbicacion}
+            onCerrar={() => {
+              setVerUbicacion(false);
+              window.scrollTo(0, 0);
+            }}
+          />
+        </Suspense>
+      )}
+
+      {datos && verResumen && !verUbicacion && (
         <Resumen
           datos={datos}
           modo={modo}
+          cerca={cerca}
           productosPorEan={productosPorEan}
           supers={supers}
           lista={lista}
@@ -135,7 +194,7 @@ export function App() {
         />
       )}
 
-      {datos && !verResumen && (
+      {datos && !verResumen && !verUbicacion && (
         <main className="contenido" data-pestana={pestana}>
           <section className="buscador">
             <input
@@ -149,9 +208,11 @@ export function App() {
             />
 
             <p className="nota-modo">
-              {modo === 'gondola'
-                ? 'Precios en góndola: la sucursal más barata del Gran La Plata (fuente: Precios Claros). Cuando elijas tu ubicación vas a ver la de tu barrio.'
-                : 'Precios de las tiendas online de cada supermercado. Puede haber costo de envío.'}
+              {modo === 'online'
+                ? 'Precios de las tiendas online de cada supermercado. Puede haber costo de envío.'
+                : cerca
+                  ? 'Precios en góndola de la sucursal más cercana a vos que tiene cada producto (fuente: Precios Claros).'
+                  : 'Precios en góndola: la sucursal más barata del Gran La Plata (fuente: Precios Claros). Elegí tu ubicación para ver los de tu zona.'}
             </p>
 
             {categoriaActual && (
@@ -191,6 +252,7 @@ export function App() {
                     producto={p}
                     supers={supers}
                     modo={modo}
+                    cerca={cerca}
                     cantidad={lista[p.ean] ?? 0}
                     onCambiarCantidad={cambiarCantidad}
                   />
@@ -208,6 +270,7 @@ export function App() {
             <MiLista
               datos={datos}
               modo={modo}
+              cerca={cerca}
               productosPorEan={productosPorEan}
               supers={supers}
               lista={lista}

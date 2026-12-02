@@ -1,5 +1,5 @@
 // Cálculos de la app: búsqueda, ordenar precios y totales de la lista.
-import type { Datos, Lista, Modo, PreciosEnSuper, Producto } from './tipos';
+import type { Datos, Lista, Modo, PrecioGondola, PreciosEnSuper, Producto, Sucursal, Ubicacion } from './tipos';
 
 // Pasa a minúsculas y quita tildes: "Azúcar" -> "azucar"
 export function normalizar(texto: string): string {
@@ -31,11 +31,66 @@ export function buscar(indice: ProductoIndexado[], consulta: string, categoria: 
   return encontrados;
 }
 
+// --- Ubicación y distancias ---
+
+// Distancia en línea recta entre dos puntos, en kilómetros (fórmula del "haversine").
+export function distanciaKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLon = (b.lon - a.lon) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+// Todo lo que depende de dónde está la persona, calculado una sola vez.
+export interface Cercania {
+  sucursales: Sucursal[];
+  km: number[]; // distancia a cada sucursal (mismo orden que sucursales)
+  masCercana: Map<string, number>; // id del súper -> nº de su sucursal más cercana
+}
+
+export function calcularCercania(datos: Datos, ubicacion: Ubicacion | null): Cercania | null {
+  const sucursales = datos.sucursales ?? [];
+  if (!ubicacion || sucursales.length === 0) return null;
+  const km = sucursales.map((s) => distanciaKm(ubicacion, s));
+  const masCercana = new Map<string, number>();
+  sucursales.forEach((s, i) => {
+    const actual = masCercana.get(s.superId);
+    if (actual === undefined || km[i] < km[actual]) masCercana.set(s.superId, i);
+  });
+  return { sucursales, km, masCercana };
+}
+
+export interface PrecioCerca {
+  precio: number;
+  sucursal: number; // nº de sucursal
+  km: number;
+}
+
+// Precio de góndola en la sucursal más cercana que tiene el producto.
+export function gondolaCerca(g: PrecioGondola | undefined, cerca: Cercania | null): PrecioCerca | null {
+  if (!g?.porSucursal || !cerca) return null;
+  let mejor: PrecioCerca | null = null;
+  for (const [precio, sucursales] of g.porSucursal) {
+    for (const i of sucursales) {
+      const km = cerca.km[i];
+      if (km !== undefined && (!mejor || km < mejor.km)) mejor = { precio, sucursal: i, km };
+    }
+  }
+  return mejor;
+}
+
+// "0,8 km", "12 km"
+export const kilometros = (km: number) =>
+  `${km.toLocaleString('es-AR', { maximumFractionDigits: km < 10 ? 1 : 0 })} km`;
+
 // Precio que corresponde según cómo compra la persona.
-// En góndola usamos la sucursal más barata del Gran La Plata (hasta que la persona elija su ubicación).
-export function precioSegun(info: PreciosEnSuper | undefined, modo: Modo): number | null {
+// En góndola: si sabemos dónde está, el de la sucursal más cercana que tiene el producto;
+// si no, el de la sucursal más barata del Gran La Plata.
+export function precioSegun(info: PreciosEnSuper | undefined, modo: Modo, cerca: Cercania | null = null): number | null {
   if (!info) return null;
-  return modo === 'online' ? info.online?.precio ?? null : info.gondola?.min ?? null;
+  if (modo === 'online') return info.online?.precio ?? null;
+  return gondolaCerca(info.gondola, cerca)?.precio ?? info.gondola?.min ?? null;
 }
 
 export const otroModo = (modo: Modo): Modo => (modo === 'online' ? 'gondola' : 'online');
@@ -48,9 +103,9 @@ export interface FilaPrecio {
 
 // Precios de un producto: primero los que tienen precio en el modo elegido (del más barato al más caro),
 // después los que solo tienen precio en el otro modo.
-export function preciosOrdenados(p: Producto, modo: Modo): FilaPrecio[] {
+export function preciosOrdenados(p: Producto, modo: Modo, cerca: Cercania | null = null): FilaPrecio[] {
   return Object.entries(p.precios)
-    .map(([superId, info]) => ({ superId, info, precio: precioSegun(info, modo) }))
+    .map(([superId, info]) => ({ superId, info, precio: precioSegun(info, modo, cerca) }))
     .sort((a, b) => {
       if (a.precio === null && b.precio === null) {
         return (precioSegun(a.info, otroModo(modo)) ?? 0) - (precioSegun(b.info, otroModo(modo)) ?? 0);
@@ -78,6 +133,7 @@ export function calcularLista(
   productosPorEan: Map<string, Producto>,
   lista: Lista,
   modo: Modo,
+  cerca: Cercania | null = null,
 ): ResultadoLista {
   const items = Object.entries(lista)
     .map(([ean, cantidad]) => ({ producto: productosPorEan.get(ean), cantidad }))
@@ -88,7 +144,7 @@ export function calcularLista(
     let tiene = 0;
     const faltan: string[] = [];
     for (const { producto, cantidad } of items) {
-      const precio = precioSegun(producto.precios[s.id], modo);
+      const precio = precioSegun(producto.precios[s.id], modo, cerca);
       if (precio !== null) {
         total += precio * cantidad;
         tiene++;
@@ -102,7 +158,7 @@ export function calcularLista(
 
   // Comprar cada producto donde está más barato
   const compras = items.flatMap(({ producto, cantidad }) => {
-    const [masBarato] = preciosOrdenados(producto, modo);
+    const [masBarato] = preciosOrdenados(producto, modo, cerca);
     if (!masBarato || masBarato.precio === null) return [];
     return [{ ean: producto.ean, superId: masBarato.superId, subtotal: masBarato.precio * cantidad }];
   });

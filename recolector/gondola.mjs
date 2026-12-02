@@ -4,7 +4,7 @@
 //   1. Descarga el archivo diario de Precios Claros (~320 MB).
 //   2. Se queda con las sucursales del Gran La Plata de las cadenas que comparamos.
 //   3. Calcula, para cada producto y cadena, el precio más bajo y más alto entre esas sucursales.
-//   4. Lo agrega a web/public/datos/productos.json y guarda las sucursales en sucursales.json.
+//   4. Lo agrega a web/public/datos/productos.json, junto con la lista de sucursales (para el mapa).
 //
 // Uso:  node recolector/gondola.mjs              (descarga el archivo de ayer)
 //       SEPA_ARCHIVO=/ruta/sepa.zip node ...     (usa un archivo ya descargado)
@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { SUCURSALES_EXTRA } from './sucursales-extra.mjs';
 
 const DATOS = new URL('../web/public/datos/', import.meta.url);
 const PAGINA_SEPA = 'https://datos.produccion.gob.ar/dataset/sepa-precios';
@@ -54,6 +55,20 @@ function* lineasCsv(texto) {
     const c = l.split('|');
     yield Object.fromEntries(cab.map((k, i) => [k, (c[i] ?? '').trim()]));
   }
+}
+// "CALLE 13 1936" -> "Calle 13 1936" (solo si viene todo en mayúsculas)
+const titulo = (t) =>
+  t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s(./-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : t;
+function limpiarDireccion(calle, numero) {
+  let d = `${calle} ${numero === '0' ? '' : numero}`.trim().replace(/\s+/g, ' ');
+  d = d.replace(/^CL\s+/i, '').replace(/^(\d)/, 'Calle $1');
+  return titulo(d).replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+}
+function limpiarLocalidad(s) {
+  // Día informa "BUENOS AIRES" como localidad: la sacamos del nombre ("41 - BERISSO")
+  const desdeNombre = s.sucursales_nombre.match(/ - (.+)$/)?.[1];
+  const loc = /^buenos aires$/i.test(s.sucursales_localidad) && desdeNombre ? desdeNombre : s.sucursales_localidad;
+  return titulo(loc.replace(/ NOROESTE.*$/i, ''));
 }
 const numero = (t) => {
   const n = parseFloat(t);
@@ -104,21 +119,21 @@ async function main() {
       for (const c of lineasCsv(unzipTexto(zipCadena, buscar('comercio.csv')))) {
         banderas.set(c.id_bandera, c.comercio_bandera_nombre);
       }
-      const enZona = new Map(); // "bandera|sucursal" -> superId
+      const enZona = new Map(); // "bandera|sucursal" -> { superId, indice en la lista de sucursales }
       for (const s of lineasCsv(unzipTexto(zipCadena, buscar('sucursales.csv')))) {
         const lat = Number(s.sucursales_latitud);
         const lon = Number(s.sucursales_longitud);
         if (!(lat > ZONA.latMin && lat < ZONA.latMax && lon > ZONA.lonMin && lon < ZONA.lonMax)) continue;
         const superId = superDe(s.id_comercio, banderas.get(s.id_bandera));
         if (!superId) continue;
-        enZona.set(`${s.id_bandera}|${s.id_sucursal}`, superId);
+        enZona.set(`${s.id_bandera}|${s.id_sucursal}`, { superId, idx: sucursales.length });
         sucursales.push({
           id: `${s.id_comercio}-${s.id_bandera}-${s.id_sucursal}`,
           superId,
           nombre: s.sucursales_nombre,
           formato: banderas.get(s.id_bandera),
-          direccion: `${s.sucursales_calle} ${s.sucursales_numero}`.trim(),
-          localidad: s.sucursales_localidad,
+          direccion: limpiarDireccion(s.sucursales_calle, s.sucursales_numero),
+          localidad: limpiarLocalidad(s),
           lat,
           lon,
         });
@@ -129,23 +144,24 @@ async function main() {
       const proc = spawn('unzip', ['-p', zipCadena, buscar('productos.csv')]);
       let cab = null;
       for await (const linea of createInterface({ input: proc.stdout })) {
-        const c = linea.replace(/^﻿/, '').split('|');
+        const c = linea.replace(/^\uFEFF/, '').split('|');
         if (!cab) {
           cab = Object.fromEntries(c.map((k, i) => [k.trim(), i]));
           continue;
         }
-        const superId = enZona.get(`${c[cab.id_bandera]}|${c[cab.id_sucursal]}`);
-        if (!superId) continue;
+        const suc = enZona.get(`${c[cab.id_bandera]}|${c[cab.id_sucursal]}`);
+        if (!suc) continue;
+        const { superId, idx } = suc;
         const ean = (c[cab.id_producto] ?? '').replace(/^0+/, '');
         const precio = numero(c[cab.productos_precio_lista]);
         if (!ean || !precio) continue;
         const porSuper = precios.get(ean) ?? new Map();
         precios.set(ean, porSuper);
-        const g = porSuper.get(superId) ?? { min: precio, max: precio, sucursales: new Set(), promo: null };
+        const g = porSuper.get(superId) ?? { min: precio, max: precio, porSucursal: new Map(), promo: null };
         porSuper.set(superId, g);
         g.min = Math.min(g.min, precio);
         g.max = Math.max(g.max, precio);
-        g.sucursales.add(c[cab.id_sucursal] + '|' + c[cab.id_bandera]);
+        g.porSucursal.set(idx, precio);
         const promo = numero(c[cab.productos_precio_unitario_promo1]);
         if (promo && promo < precio && (!g.promo || promo < g.promo.precio)) {
           g.promo = { precio: promo, leyenda: (c[cab.productos_leyenda_promo1] ?? '').trim() };
@@ -164,17 +180,25 @@ async function main() {
       conGondola++;
       for (const [superId, g] of porSuper) {
         p.precios[superId] ??= {};
+        // Precio en cada sucursal, agrupado por precio para que el archivo pese menos:
+        // [[precio, [sucursal, sucursal, ...]], ...]
+        const grupos = new Map();
+        for (const [idx, precio] of g.porSucursal) grupos.set(precio, [...(grupos.get(precio) ?? []), idx]);
         p.precios[superId].gondola = {
           min: g.min,
           max: g.max,
-          sucursales: g.sucursales.size,
+          sucursales: g.porSucursal.size,
+          porSucursal: [...grupos].sort((a, b) => a[0] - b[0]),
           ...(g.promo ? { promo: g.promo } : {}),
         };
       }
     }
+    // Sumamos las sucursales cargadas a mano (cadenas que no informan a Precios Claros).
+    // Se agregan al final, así no cambian los números de las sucursales con precios.
+    for (const extra of SUCURSALES_EXTRA) sucursales.push({ ...extra, sinPrecios: true });
     datos.gondolaActualizada = fecha;
+    datos.sucursales = sucursales;
     await writeFile(archivo, JSON.stringify(datos));
-    await writeFile(new URL('sucursales.json', DATOS), JSON.stringify(sucursales));
 
     const porCadena = {};
     for (const s of sucursales) porCadena[s.superId] = (porCadena[s.superId] ?? 0) + 1;

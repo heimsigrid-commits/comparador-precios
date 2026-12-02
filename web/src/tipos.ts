@@ -27,6 +27,8 @@ export interface PrecioGondola {
   min: number; // sucursal más barata del Gran La Plata
   max: number; // sucursal más cara
   sucursales: number; // en cuántas sucursales se informó
+  // Precio en cada sucursal, agrupado: [[precio, [nº de sucursal, ...]], ...] (nº = posición en Datos.sucursales)
+  porSucursal?: [number, number[]][];
   promo?: { precio: number; leyenda: string };
 }
 
@@ -50,6 +52,27 @@ export interface Datos {
   supermercados: Supermercado[];
   categorias: Categoria[];
   productos: Producto[];
+  sucursales?: Sucursal[];
+}
+
+// Un local de un supermercado (para el mapa y para calcular distancias).
+export interface Sucursal {
+  id: string;
+  superId: string;
+  nombre: string;
+  formato: string; // ej: "Market", "Express", "Hipermercado Carrefour"
+  direccion: string;
+  localidad: string;
+  lat: number;
+  lon: number;
+  sinPrecios?: true; // cargada a mano: no informa precios por sucursal
+}
+
+// Dónde está la persona (elegido con el GPS, el mapa o buscando la dirección).
+export interface Ubicacion {
+  lat: number;
+  lon: number;
+  nombre: string;
 }
 
 // Mi lista de compras: código de barras -> cantidad
