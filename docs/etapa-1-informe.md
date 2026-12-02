@@ -16,7 +16,7 @@ Todas usan el **código de barras (EAN)** del producto, así que se puede compar
 | Día | ✅ Sí | Catálogo VTEX | Fácil |
 | ChangoMás | ✅ Sí | Catálogo VTEX | Fácil |
 | Coto | ✅ Sí | Catálogo propio (formato distinto) | Media |
-| Nini | ❓ Sin verificar | No encontramos su catálogo online | Pendiente |
+| Nini | ⚠️ Parcial | Revista semanal en imágenes (sin texto ni código de barras) | Alta |
 | Precios Claros (Gobierno) | ✅ Activo | Archivos diarios con precios por sucursal | Media (archivos pesados) |
 
 ## Prueba real: Yerba Playadito Suave
@@ -60,9 +60,20 @@ Precios leídos de los catálogos online el 2/12/2026.
 - **Ventaja extra:** incluye la lista de sucursales con dirección, que sirve para el mapa.
 - **Dificultad:** los archivos son muy pesados. La descarga de prueba desde esta sesión se cortó a mitad de camino. Hay que procesarlos con un proceso automático nocturno.
 
-### Nini
-- No encontramos un catálogo online público.
-- **Pendiente:** conseguir la dirección web de su catálogo para revisarla.
+### Nini (revisado el 2/12/2026)
+- Fuente: https://www.nini.com.ar/revistaonline
+- Sucursal La Plata: Av. 520 entre 23 y 25 (también tiene una en Moreno).
+- Publica **7 revistas** a la vez. La principal tiene 45 páginas y las demás, de 1 a 3.
+- Cada revista está en **PDF y en imágenes JPG por página**. El PDF **no tiene texto**: son fotos de las páginas.
+- Las direcciones siguen un patrón fijo con la fecha (`/img/revistas/revista1/12/02/...`), así que se puede detectar sola cuando sale una revista nueva.
+- **Cómo leerla:** con inteligencia artificial que "mira" cada página y extrae marca, descripción, presentación y precio. Las páginas se leen bien.
+- **Limitaciones:**
+  - No trae código de barras: hay que emparejar por nombre ("SEDAL Sh.Ac. varios x340 ml").
+  - Muchas ofertas agrupan variedades ("varios", "excepto…"), así que el emparejamiento no siempre es exacto.
+  - Son ofertas de la semana, no el catálogo completo.
+  - Es un mayorista: algunos precios pueden ser por bulto o con condiciones de cantidad.
+  - Tiene un sistema de "Compra Online" aparte (ecommerce.nini.com.ar), que parece requerir usuario. No lo revisamos.
+- **Dificultad:** alta. Conviene sumarlo después de las cadenas con catálogo, mostrando sus precios como "ofertas de la revista".
 
 ## Contexto a tener en cuenta
 - **Carrefour Argentina** estuvo en proceso de venta (el principal candidato era el dueño de ChangoMás). Según las noticias, la venta quedó en pausa. Conviene seguirlo, porque podría cambiar la web.
@@ -72,4 +83,4 @@ Precios leídos de los catálogos online el 2/12/2026.
 1. Empezar con las **6 cadenas VTEX**, que se resuelven con un solo recolector.
 2. Sumar **Coto** con su recolector propio.
 3. Usar **Precios Claros** para la lista de sucursales de La Plata (para el mapa) y para comparar precios por sucursal.
-4. Ver qué hacemos con **Nini** cuando tengamos su catálogo.
+4. Sumar **Nini** más adelante, leyendo su revista semanal con inteligencia artificial y mostrando sus precios como "ofertas de la revista".
