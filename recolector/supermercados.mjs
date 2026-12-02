@@ -1,5 +1,7 @@
-// Lista de supermercados que usan la plataforma VTEX.
-// Para sumar uno nuevo con la misma plataforma, alcanza con agregar una línea acá.
+// Lista de supermercados.
+// Los que usan la plataforma VTEX se recorren con recolectar.mjs: para sumar uno nuevo
+// con la misma plataforma, alcanza con agregar una línea acá.
+// Los marcados con soloGondola no tienen catálogo VTEX: solo traen precios de góndola (gondola.mjs).
 export const SUPERMERCADOS = [
   { id: 'carrefour', logo: 'logos/carrefour.svg', nombre: 'Carrefour', dominio: 'www.carrefour.com.ar', color: '#1e4fa3' },
   { id: 'disco', logo: 'logos/disco.png', nombre: 'Disco', dominio: 'www.disco.com.ar', color: '#d7282f' },
@@ -8,6 +10,7 @@ export const SUPERMERCADOS = [
   { id: 'dia', logo: 'logos/dia.png', nombre: 'Día', dominio: 'diaonline.supermercadosdia.com.ar', color: '#c8102e' },
   { id: 'changomas', logo: 'logos/changomas.png', nombre: 'ChangoMás', dominio: 'www.masonline.com.ar', color: '#00953b' },
   { id: 'elnene', logo: 'logos/elnene.png', nombre: 'El Nene', dominio: 'www.grupoelnene.com.ar', color: '#f28c00' },
+  { id: 'coto', logo: 'logos/coto.png', nombre: 'Coto', dominio: 'www.coto.com.ar', color: '#c4161c', soloGondola: true },
 ];
 
 // Productos que buscamos en cada supermercado (canasta de almacén, limpieza e higiene).

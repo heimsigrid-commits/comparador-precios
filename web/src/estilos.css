@@ -270,3 +270,29 @@ a.super:hover { text-decoration: underline; }
 .tabla td.barato { background: color-mix(in srgb, var(--resaltador) 45%, transparent); font-weight: 700; }
 .tabla tfoot td { font-weight: 700; border-bottom: 0; }
 .tabla-producto small { color: var(--suave); }
+
+/* Selector: en el local / online */
+.modo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.modo-pregunta { font-size: 13px; color: var(--suave); }
+.modo-opciones { display: flex; background: var(--superficie); border: 1px solid var(--borde); border-radius: 999px; padding: 3px; }
+.modo-opciones button { border: 0; background: none; padding: 7px 14px; border-radius: 999px; font-weight: 600; color: var(--suave); }
+.modo-opciones button.activa { background: var(--texto); color: var(--fondo); }
+.nota-modo { font-size: 12px; color: var(--suave); margin: 8px 2px 0; }
+@media (max-width: 820px) {
+  .modo { order: 3; width: 100%; justify-content: space-between; }
+}
+
+/* Precios sin dato en el modo elegido */
+.barra-fila.sin-dato { opacity: 0.55; }
+.barra-aviso { font-size: 12px; color: var(--suave); font-style: italic; }
+.otro-precio { color: var(--suave); }
+.promo { color: #b4005a; font-weight: 600; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .promo { color: #ff7ab6; } }
+:root[data-theme='dark'] .promo { color: #ff7ab6; }
+
+/* Resultado total: dos gráficos */
+.grafico { margin-top: 26px; padding-top: 4px; }
+.grafico h3 { margin-top: 0; }
+.grafico:not(.destacado) .columnas { opacity: 0.85; }
+.grafico:not(.destacado) .columna-pista { height: clamp(130px, 22vw, 200px); }
+.tabla .incompleto { color: var(--suave); font-weight: 400; }

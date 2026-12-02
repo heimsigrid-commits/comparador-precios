@@ -1,4 +1,4 @@
-// Forma de los datos que genera el recolector (recolector/recolectar.mjs).
+// Forma de los datos que generan los recolectores (recolector/recolectar.mjs y gondola.mjs).
 
 export interface Supermercado {
   id: string;
@@ -13,11 +13,26 @@ export interface Categoria {
   nombre: string;
 }
 
-export interface PrecioEnSuper {
+// Cómo va a comprar la persona: en el local (precio de góndola) o por internet.
+export type Modo = 'gondola' | 'online';
+
+export interface PrecioOnline {
   precio: number;
   precioLista: number | null; // precio "antes" si hay oferta
   disponible: boolean;
   url: string; // parte final del link al producto en la web del súper
+}
+
+export interface PrecioGondola {
+  min: number; // sucursal más barata del Gran La Plata
+  max: number; // sucursal más cara
+  sucursales: number; // en cuántas sucursales se informó
+  promo?: { precio: number; leyenda: string };
+}
+
+export interface PreciosEnSuper {
+  online?: PrecioOnline;
+  gondola?: PrecioGondola;
 }
 
 export interface Producto {
@@ -26,11 +41,12 @@ export interface Producto {
   marca: string;
   imagen: string | null;
   categoria: string; // id de la categoría
-  precios: Record<string, PrecioEnSuper>; // clave: id del supermercado
+  precios: Record<string, PreciosEnSuper>; // clave: id del supermercado
 }
 
 export interface Datos {
   generado: string;
+  gondolaActualizada?: string;
   supermercados: Supermercado[];
   categorias: Categoria[];
   productos: Producto[];

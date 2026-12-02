@@ -94,7 +94,7 @@ async function main() {
   const resumen = {};
 
   await Promise.all(
-    SUPERMERCADOS.map(async (s) => {
+    SUPERMERCADOS.filter((s) => !s.soloGondola).map(async (s) => {
       let errores = 0;
       const tareas = BUSQUEDAS.map((t) => async () => {
         try {
@@ -120,10 +120,12 @@ async function main() {
         if (enMayusculas(prod.nombre) && !enMayusculas(r.nombre)) prod.nombre = r.nombre;
         if (!prod.precios[s.id]) cantidad++;
         prod.precios[s.id] = {
-          precio: r.precio,
-          precioLista: r.precioLista,
-          disponible: r.disponible,
-          url: r.url,
+          online: {
+            precio: r.precio,
+            precioLista: r.precioLista,
+            disponible: r.disponible,
+            url: r.url,
+          },
         };
       }
       resumen[s.nombre] = { productos: cantidad, errores };

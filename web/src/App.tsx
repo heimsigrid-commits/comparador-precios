@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Datos, Lista } from './tipos';
+import type { Datos, Lista, Modo } from './tipos';
 import { buscar, indexar } from './logica';
 import { TarjetaProducto } from './TarjetaProducto';
 import { MiLista } from './MiLista';
 import { Resumen } from './Resumen';
 
 const CLAVE_LISTA = 'comparador-lista-v1';
+const CLAVE_MODO = 'comparador-modo-v1';
 
 // La lista se guarda en el navegador, así no se pierde al recargar la página.
 function leerLista(): Lista {
@@ -13,6 +14,14 @@ function leerLista(): Lista {
     return JSON.parse(localStorage.getItem(CLAVE_LISTA) ?? '{}');
   } catch {
     return {};
+  }
+}
+
+function leerModo(): Modo {
+  try {
+    return localStorage.getItem(CLAVE_MODO) === 'online' ? 'online' : 'gondola';
+  } catch {
+    return 'gondola';
   }
 }
 
@@ -25,6 +34,7 @@ export function App() {
   const [categoria, setCategoria] = useState<string | null>(null);
   const [limite, setLimite] = useState(40);
   const [verResumen, setVerResumen] = useState(false);
+  const [modo, setModo] = useState<Modo>(leerModo);
 
   useEffect(() => {
     fetch('datos/productos.json')
@@ -40,6 +50,14 @@ export function App() {
       /* el navegador no permite guardar: la lista funciona igual mientras la página esté abierta */
     }
   }, [lista]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CLAVE_MODO, modo);
+    } catch {
+      /* sin almacenamiento: no pasa nada */
+    }
+  }, [modo]);
 
   const indice = useMemo(() => (datos ? indexar(datos) : []), [datos]);
   const productosPorEan = useMemo(() => new Map(datos?.productos.map((p) => [p.ean, p])), [datos]);
@@ -82,6 +100,17 @@ export function App() {
             <p>Encontrá dónde te conviene hacer las compras</p>
           </div>
         </div>
+        <div className="modo" role="radiogroup" aria-label="¿Cómo vas a comprar?">
+          <span className="modo-pregunta">¿Cómo vas a comprar?</span>
+          <div className="modo-opciones">
+            <button role="radio" aria-checked={modo === 'gondola'} className={modo === 'gondola' ? 'activa' : ''} onClick={() => setModo('gondola')}>
+              En el local
+            </button>
+            <button role="radio" aria-checked={modo === 'online'} className={modo === 'online' ? 'activa' : ''} onClick={() => setModo('online')}>
+              Online
+            </button>
+          </div>
+        </div>
         <nav className="pestanas" aria-label="Secciones" hidden={verResumen}>
           <button className={pestana === 'buscar' ? 'activa' : ''} onClick={() => setPestana('buscar')}>
             Buscar
@@ -98,6 +127,7 @@ export function App() {
       {datos && verResumen && (
         <Resumen
           datos={datos}
+          modo={modo}
           productosPorEan={productosPorEan}
           supers={supers}
           lista={lista}
@@ -117,6 +147,12 @@ export function App() {
               value={consulta}
               onChange={(e) => setConsulta(e.target.value)}
             />
+
+            <p className="nota-modo">
+              {modo === 'gondola'
+                ? 'Precios en góndola: la sucursal más barata del Gran La Plata (fuente: Precios Claros). Cuando elijas tu ubicación vas a ver la de tu barrio.'
+                : 'Precios de las tiendas online de cada supermercado. Puede haber costo de envío.'}
+            </p>
 
             {categoriaActual && (
               <div className="filtro">
@@ -154,6 +190,7 @@ export function App() {
                     key={p.ean}
                     producto={p}
                     supers={supers}
+                    modo={modo}
                     cantidad={lista[p.ean] ?? 0}
                     onCambiarCantidad={cambiarCantidad}
                   />
@@ -170,6 +207,7 @@ export function App() {
           <aside className="panel-lista">
             <MiLista
               datos={datos}
+              modo={modo}
               productosPorEan={productosPorEan}
               supers={supers}
               lista={lista}
@@ -186,9 +224,15 @@ export function App() {
 
       {datos && (
         <footer className="pie">
-          Precios de las tiendas online (actualizados el{' '}
-          {new Date(datos.generado).toLocaleString('es-AR', { dateStyle: 'long', timeStyle: 'short' })}). Pueden
-          variar según la sucursal. Versión de prueba.
+          Precios online actualizados el{' '}
+          {new Date(datos.generado).toLocaleString('es-AR', { dateStyle: 'long', timeStyle: 'short' })}
+          {datos.gondolaActualizada && (
+            <>
+              {' '}· precios de góndola informados a Precios Claros el{' '}
+              {new Date(datos.gondolaActualizada + 'T12:00:00').toLocaleDateString('es-AR', { dateStyle: 'long' })}
+            </>
+          )}
+          . Versión de prueba.
         </footer>
       )}
     </div>

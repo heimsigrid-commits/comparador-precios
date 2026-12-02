@@ -1,10 +1,11 @@
 // Mi lista de compras: cuánto sale en cada supermercado y dónde conviene.
-import type { Datos, Lista, Producto, Supermercado } from './tipos';
-import { calcularLista, pesos } from './logica';
+import type { Datos, Lista, Modo, Producto, Supermercado } from './tipos';
+import { calcularLista, NOMBRE_MODO, pesos } from './logica';
 import { Logo } from './Logo';
 
 interface Props {
   datos: Datos;
+  modo: Modo;
   productosPorEan: Map<string, Producto>;
   supers: Map<string, Supermercado>;
   lista: Lista;
@@ -13,7 +14,16 @@ interface Props {
   onVerResumen: () => void;
 }
 
-export function MiLista({ datos, productosPorEan, supers, lista, onCambiarCantidad, onVaciar, onVerResumen }: Props) {
+export function MiLista({
+  datos,
+  modo,
+  productosPorEan,
+  supers,
+  lista,
+  onCambiarCantidad,
+  onVaciar,
+  onVerResumen,
+}: Props) {
   const eans = Object.keys(lista).filter((e) => productosPorEan.has(e));
 
   if (eans.length === 0) {
@@ -26,7 +36,7 @@ export function MiLista({ datos, productosPorEan, supers, lista, onCambiarCantid
     );
   }
 
-  const { porSuper, mejorCombinacion } = calcularLista(datos, productosPorEan, lista);
+  const { porSuper, mejorCombinacion } = calcularLista(datos, productosPorEan, lista, modo);
   const completos = porSuper.filter((t) => t.faltan.length === 0);
   const ganador = completos[0];
   const masCaroCompleto = completos[completos.length - 1];
@@ -44,7 +54,7 @@ export function MiLista({ datos, productosPorEan, supers, lista, onCambiarCantid
 
       {ganador ? (
         <div className="recomendacion">
-          <p className="chico">Te conviene ir a</p>
+          <p className="chico">{modo === 'online' ? 'Comprando online, te conviene' : 'Te conviene ir a'}</p>
           <p className="grande">
             <Logo super_={supers.get(ganador.superId)!} tamano={34} />
             {supers.get(ganador.superId)?.nombre}
@@ -61,7 +71,10 @@ export function MiLista({ datos, productosPorEan, supers, lista, onCambiarCantid
         </div>
       ) : (
         <div className="recomendacion aviso">
-          <p>Ningún supermercado tiene todos los productos de tu lista. Mirá abajo cuál tiene más.</p>
+          <p>
+            Ningún supermercado tiene precio {NOMBRE_MODO[modo]} de todos los productos de tu lista. Mirá abajo
+            cuál tiene más, o probá el otro modo de compra.
+          </p>
         </div>
       )}
 
@@ -69,7 +82,7 @@ export function MiLista({ datos, productosPorEan, supers, lista, onCambiarCantid
         Ver resultado total
       </button>
 
-      <h3>Total por supermercado</h3>
+      <h3>Total por supermercado ({NOMBRE_MODO[modo]})</h3>
       <ul className="totales">
         {[...completos, ...sueltos].map((t) => {
           const s = supers.get(t.superId)!;
@@ -78,8 +91,8 @@ export function MiLista({ datos, productosPorEan, supers, lista, onCambiarCantid
               <Logo super_={s} tamano={24} />
               <span className="super">{s.nombre}</span>
               {t.faltan.length > 0 && (
-                <span className="etiqueta gris" title={'No tiene: ' + t.faltan.join(', ')}>
-                  le falta{t.faltan.length > 1 ? 'n' : ''} {t.faltan.length}
+                <span className="etiqueta gris" title={'Sin precio: ' + t.faltan.join(', ')}>
+                  sin precio de {t.faltan.length}
                 </span>
               )}
               <span className="monto">{pesos(t.total)}</span>

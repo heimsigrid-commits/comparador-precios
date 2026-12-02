@@ -1,19 +1,23 @@
-// Muestra un producto con su precio en cada supermercado.
-import type { Producto, Supermercado } from './tipos';
+// Muestra un producto con su precio en cada supermercado, según cómo compra la persona
+// (en el local o online). El otro precio se muestra chico, para comparar.
+import type { Modo, Producto, Supermercado } from './tipos';
+import { otroModo, pesos, precioSegun, preciosOrdenados } from './logica';
 import { Logo } from './Logo';
-import { pesos, preciosOrdenados } from './logica';
 
 interface Props {
   producto: Producto;
   supers: Map<string, Supermercado>;
+  modo: Modo;
   cantidad: number;
   onCambiarCantidad: (ean: string, cantidad: number) => void;
 }
 
-export function TarjetaProducto({ producto, supers, cantidad, onCambiarCantidad }: Props) {
-  const precios = preciosOrdenados(producto);
-  const masBarato = precios[0].precio;
-  const masCaro = precios[precios.length - 1].precio;
+export function TarjetaProducto({ producto, supers, modo, cantidad, onCambiarCantidad }: Props) {
+  const filas = preciosOrdenados(producto, modo);
+  const conPrecio = filas.filter((f) => f.precio !== null);
+  const masBarato = conPrecio[0]?.precio ?? 0;
+  const masCaro = conPrecio[conPrecio.length - 1]?.precio ?? 0;
+  const etiquetaOtro = otroModo(modo) === 'online' ? 'online' : 'góndola';
 
   return (
     <article className="tarjeta">
@@ -35,8 +39,12 @@ export function TarjetaProducto({ producto, supers, cantidad, onCambiarCantidad 
           <h3>{producto.nombre}</h3>
           <p className="detalle">
             {producto.marca && <span>{producto.marca} · </span>}
-            {precios.length === 1 ? 'En 1 supermercado' : `En ${precios.length} supermercados`}
-            {precios.length > 1 && masCaro > masBarato && (
+            {conPrecio.length === 0
+              ? `Sin precio ${modo === 'online' ? 'online' : 'de góndola'}`
+              : conPrecio.length === 1
+                ? `En 1 supermercado`
+                : `En ${conPrecio.length} supermercados`}
+            {conPrecio.length > 1 && masCaro > masBarato && (
               <span className="ahorro"> · hasta {pesos(masCaro - masBarato)} de diferencia</span>
             )}
           </p>
@@ -45,30 +53,62 @@ export function TarjetaProducto({ producto, supers, cantidad, onCambiarCantidad 
 
       {/* Gráfico de barras: el largo de cada barra es proporcional al precio */}
       <ul className="barras" aria-label="Precio en cada supermercado">
-        {precios.map((p, i) => {
-          const s = supers.get(p.superId);
+        {filas.map((f, i) => {
+          const s = supers.get(f.superId);
           if (!s) return null;
-          const dif = p.precio - masBarato;
-          const esMejor = i === 0 && precios.length > 1;
+          const online = f.info.online;
+          const gondola = f.info.gondola;
+          const otro = precioSegun(f.info, otroModo(modo));
+          const href = online ? s.web + online.url : s.web;
+          const sinDato = f.precio === null;
+          const esMejor = i === 0 && !sinDato && conPrecio.length > 1;
+          const dif = sinDato ? 0 : f.precio! - masBarato;
           return (
-            <li key={p.superId} className={esMejor ? 'barra-fila mejor' : 'barra-fila'}>
-              <a className="barra-super" href={s.web + p.url} target="_blank" rel="noreferrer" title={`Ver en ${s.nombre}`}>
+            <li key={f.superId} className={'barra-fila' + (esMejor ? ' mejor' : '') + (sinDato ? ' sin-dato' : '')}>
+              <a className="barra-super" href={href} target="_blank" rel="noreferrer" title={`Ir a ${s.nombre}`}>
                 <Logo super_={s} />
                 <span className="barra-nombre">{s.nombre}</span>
               </a>
               <div className="barra-pista">
-                <div className="barra" style={{ width: `${(p.precio / masCaro) * 100}%` }}>
-                  {esMejor && <span className="barra-marca">Más barato</span>}
-                </div>
+                {sinDato ? (
+                  <span className="barra-aviso">
+                    Sin precio {modo === 'online' ? 'online' : 'de góndola'}
+                  </span>
+                ) : (
+                  <div className="barra" style={{ width: `${(f.precio! / masCaro) * 100}%` }}>
+                    {esMejor && <span className="barra-marca">Más barato</span>}
+                  </div>
+                )}
               </div>
               <div className="barra-valor">
-                <b>{pesos(p.precio)}</b>
-                {p.precioLista ? (
-                  <s>{pesos(p.precioLista)}</s>
-                ) : dif > 0 ? (
-                  <small>+{pesos(dif)}</small>
-                ) : null}
-                {!p.disponible && <small className="sin-stock">sin stock online</small>}
+                {sinDato ? (
+                  <small>
+                    {etiquetaOtro} {otro !== null ? pesos(otro) : '—'}
+                  </small>
+                ) : (
+                  <>
+                    <b>{pesos(f.precio!)}</b>
+                    {(dif > 0 || otro !== null) && (
+                      <small className="otro-precio">
+                        {dif > 0 && `+${pesos(dif)}`}
+                        {dif > 0 && otro !== null && ' · '}
+                        {otro !== null && `${etiquetaOtro} ${pesos(otro)}`}
+                      </small>
+                    )}
+                    {modo === 'gondola' && gondola && gondola.max > gondola.min && (
+                      <small title={`Precio informado en ${gondola.sucursales} sucursales del Gran La Plata`}>
+                        hasta {pesos(gondola.max)} según sucursal
+                      </small>
+                    )}
+                    {modo === 'gondola' && gondola?.promo && (
+                      <small className="promo" title={gondola.promo.leyenda}>
+                        promo {pesos(gondola.promo.precio)}
+                      </small>
+                    )}
+                    {modo === 'online' && online?.precioLista && <s>{pesos(online.precioLista)}</s>}
+                    {modo === 'online' && online && !online.disponible && <small>sin stock online</small>}
+                  </>
+                )}
               </div>
             </li>
           );
