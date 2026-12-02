@@ -1,0 +1,20 @@
+# Todas las madrugadas le pide a Vercel que vuelva a armar la web.
+# Al armarla, Vercel junta los precios del día (online y de Precios Claros).
+# Necesita el secreto VERCEL_DEPLOY_HOOK (GitHub > Settings > Secrets and variables > Actions).
+name: Actualizar precios
+
+on:
+  schedule:
+    - cron: '17 9 * * *' # 6:17 de la mañana en Argentina (9:17 UTC)
+  workflow_dispatch: # botón "Run workflow" para correrlo a mano
+
+jobs:
+  reconstruir:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pedirle a Vercel que rearme la web
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "Falta el secreto VERCEL_DEPLOY_HOOK"; exit 1; fi
+          curl -fsS -X POST "$HOOK" > /dev/null && echo "Listo: Vercel está rearmando la web con precios nuevos."
