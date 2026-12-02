@@ -4,7 +4,7 @@ Fecha de la prueba: 2 de diciembre de 2026
 
 ## Resumen
 
-Se pueden leer automáticamente los precios de **7 cadenas** desde sus catálogos online.
+Se pueden leer automáticamente los precios de **9 cadenas** desde sus catálogos online.
 Todas usan el **código de barras (EAN)** del producto, así que se puede comparar el mismo producto entre supermercados sin confusiones.
 
 | Cadena | ¿Funciona? | Cómo | Dificultad |
@@ -16,6 +16,10 @@ Todas usan el **código de barras (EAN)** del producto, así que se puede compar
 | Día | ✅ Sí | Catálogo VTEX | Fácil |
 | ChangoMás | ✅ Sí | Catálogo VTEX | Fácil |
 | Coto | ✅ Sí | Catálogo propio (formato distinto) | Media |
+| Maxiconsumo | ✅ Sí | Tienda online propia, con precios de la sucursal La Plata | Media |
+| Cooperativa Obrera (La Coope en Casa) | ✅ Sí | Tienda online propia | Media |
+| Vital | ⚠️ No público | Tienda VTEX, pero el catálogo parece pedir cuenta de cliente | Alta |
+| El Nene | ❓ Sin verificar | No encontramos web ni catálogo | Pendiente |
 | Nini | ⚠️ Parcial | Revista semanal en imágenes (sin texto ni código de barras) | Alta |
 | Precios Claros (Gobierno) | ✅ Activo | Archivos diarios con precios por sucursal | Media (archivos pesados) |
 
@@ -60,6 +64,26 @@ Precios leídos de los catálogos online el 2/12/2026.
 - **Ventaja extra:** incluye la lista de sucursales con dirección, que sirve para el mapa.
 - **Dificultad:** los archivos son muy pesados. La descarga de prueba desde esta sesión se cortó a mitad de camino. Hay que procesarlos con un proceso automático nocturno.
 
+### Maxiconsumo (revisado el 2/12/2026)
+- Sucursal La Plata: Av. 13 y 517.
+- Su tienda online tiene una sección **por sucursal**, incluida La Plata (`/sucursal_la_plata/`). Son precios locales reales.
+- Muestra dos precios: **unitario** y **por bulto cerrado**, que es más barato. Ejemplo: Yerba Playadito 1 kg → $4.427,39 por unidad y $3.849,91 comprando el bulto.
+- Hay que leer la página de resultados (no hay un "catálogo de datos" limpio como en VTEX). Falta confirmar si trae código de barras.
+
+### Cooperativa Obrera – La Coope en Casa (revisado el 2/12/2026)
+- Tiene tienda online con un catálogo que devuelve datos ordenados: descripción, marca, gramaje, precio, precio sin impuestos, promociones y stock.
+- Ejemplo: Yerba Playadito con palo 1 kg → $5.290. Con palo 500 g → $2.890.
+- **No trae código de barras** en la búsqueda: habría que emparejar por marca, descripción y gramaje.
+- Falta confirmar que el precio sea el de La Plata (la cooperativa es de Bahía Blanca y puede tener precios por zona).
+
+### Vital (revisado el 2/12/2026)
+- Tiene sucursal en La Plata y tienda online en la plataforma VTEX (tiendaonline.vital.com.ar).
+- A diferencia de las otras cadenas VTEX, su catálogo no responde sin elegir un "canal de venta". Parece requerir cuenta de cliente mayorista.
+- Queda para más adelante.
+
+### El Nene
+- No encontramos sitio web ni catálogo online. Pendiente conseguir su web o redes.
+
 ### Nini (revisado el 2/12/2026)
 - Fuente: https://www.nini.com.ar/revistaonline
 - Sucursal La Plata: Av. 520 entre 23 y 25 (también tiene una en Moreno).
@@ -81,6 +105,6 @@ Precios leídos de los catálogos online el 2/12/2026.
 
 ## Recomendación para la Etapa 2
 1. Empezar con las **6 cadenas VTEX**, que se resuelven con un solo recolector.
-2. Sumar **Coto** con su recolector propio.
+2. Sumar **Coto**, **Maxiconsumo** y **La Coope en Casa**, cada una con su recolector propio.
 3. Usar **Precios Claros** para la lista de sucursales de La Plata (para el mapa) y para comparar precios por sucursal.
 4. Sumar **Nini** más adelante, leyendo su revista semanal con inteligencia artificial y mostrando sus precios como "ofertas de la revista".
