@@ -3,6 +3,7 @@ import type { Datos, Lista } from './tipos';
 import { buscar, indexar } from './logica';
 import { TarjetaProducto } from './TarjetaProducto';
 import { MiLista } from './MiLista';
+import { Resumen } from './Resumen';
 
 const CLAVE_LISTA = 'comparador-lista-v1';
 
@@ -23,6 +24,7 @@ export function App() {
   const [pestana, setPestana] = useState<'buscar' | 'lista'>('buscar');
   const [categoria, setCategoria] = useState<string | null>(null);
   const [limite, setLimite] = useState(40);
+  const [verResumen, setVerResumen] = useState(false);
 
   useEffect(() => {
     fetch('datos/productos.json')
@@ -80,7 +82,7 @@ export function App() {
             <p>Encontrá dónde te conviene hacer las compras</p>
           </div>
         </div>
-        <nav className="pestanas" aria-label="Secciones">
+        <nav className="pestanas" aria-label="Secciones" hidden={verResumen}>
           <button className={pestana === 'buscar' ? 'activa' : ''} onClick={() => setPestana('buscar')}>
             Buscar
           </button>
@@ -93,7 +95,17 @@ export function App() {
       {error && <p className="mensaje">No se pudieron cargar los precios. Probá recargar la página.</p>}
       {!datos && !error && <p className="mensaje">Cargando precios…</p>}
 
-      {datos && (
+      {datos && verResumen && (
+        <Resumen
+          datos={datos}
+          productosPorEan={productosPorEan}
+          supers={supers}
+          lista={lista}
+          onVolver={() => setVerResumen(false)}
+        />
+      )}
+
+      {datos && !verResumen && (
         <main className="contenido" data-pestana={pestana}>
           <section className="buscador">
             <input
@@ -163,6 +175,10 @@ export function App() {
               lista={lista}
               onCambiarCantidad={cambiarCantidad}
               onVaciar={() => setLista({})}
+              onVerResumen={() => {
+                setVerResumen(true);
+                window.scrollTo(0, 0);
+              }}
             />
           </aside>
         </main>

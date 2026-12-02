@@ -10,9 +10,10 @@ interface Props {
   lista: Lista;
   onCambiarCantidad: (ean: string, cantidad: number) => void;
   onVaciar: () => void;
+  onVerResumen: () => void;
 }
 
-export function MiLista({ datos, productosPorEan, supers, lista, onCambiarCantidad, onVaciar }: Props) {
+export function MiLista({ datos, productosPorEan, supers, lista, onCambiarCantidad, onVaciar, onVerResumen }: Props) {
   const eans = Object.keys(lista).filter((e) => productosPorEan.has(e));
 
   if (eans.length === 0) {
@@ -63,6 +64,10 @@ export function MiLista({ datos, productosPorEan, supers, lista, onCambiarCantid
           <p>Ningún supermercado tiene todos los productos de tu lista. Mirá abajo cuál tiene más.</p>
         </div>
       )}
+
+      <button className="boton principal" onClick={onVerResumen}>
+        Ver resultado total
+      </button>
 
       <h3>Total por supermercado</h3>
       <ul className="totales">
