@@ -1,45 +1,50 @@
 /* Colores (modo claro y oscuro) */
 :root {
-  --fondo: #f6f7f9;
+  --fondo: #f4f6f3;
   --superficie: #ffffff;
-  --texto: #1b1f24;
-  --suave: #5f6b7a;
-  --borde: #e2e6eb;
-  --acento: #0f6e56;
-  --acento-suave: #e3f3ee;
-  --acento-texto: #ffffff;
-  --aviso: #fff4e0;
-  --resaltador: #ffe45c;
-  --sombra: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --texto: #10231a;
+  --suave: #3b4f45;
+  --borde: #dce3de;
+  --acento: #0e9f6e;
+  --acento-letra: #0b7a55;
+  --acento-suave: #e1f4eb;
+  --acento-texto: #10231a;
+  --aviso: #fff4d6;
+  --resaltador: #ffc93c;
+  --sombra: 0 1px 2px rgba(16, 35, 26, 0.06);
+  --letra-marca: 'Fredoka', 'Trebuchet MS', system-ui, sans-serif;
+  --letra-texto: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --fondo: #121417;
-    --superficie: #1b1e22;
-    --texto: #e9ecef;
-    --suave: #9aa4b1;
-    --borde: #2c3137;
-    --acento: #3cc49a;
-    --acento-suave: #173a30;
-    --acento-texto: #0b1a15;
-    --aviso: #3a2f1a;
-    --resaltador: #e8c93a;
+    --fondo: #0b1712;
+    --superficie: #142a20;
+    --texto: #f1f5f2;
+    --suave: #b9c8c0;
+    --borde: #2a4136;
+    --acento: #0e9f6e;
+    --acento-letra: #3fd49a;
+    --acento-suave: #15392c;
+    --acento-texto: #10231a;
+    --aviso: #3a2f12;
+    --resaltador: #ffc93c;
     --sombra: none;
     color-scheme: dark;
   }
 }
 :root[data-theme='dark'] {
-  --fondo: #121417;
-  --superficie: #1b1e22;
-  --texto: #e9ecef;
-  --suave: #9aa4b1;
-  --borde: #2c3137;
-  --acento: #3cc49a;
-  --acento-suave: #173a30;
-  --acento-texto: #0b1a15;
-  --aviso: #3a2f1a;
-  --resaltador: #e8c93a;
+  --fondo: #0b1712;
+  --superficie: #142a20;
+  --texto: #f1f5f2;
+  --suave: #b9c8c0;
+  --borde: #2a4136;
+  --acento: #0e9f6e;
+  --acento-letra: #3fd49a;
+  --acento-suave: #15392c;
+  --acento-texto: #10231a;
+  --aviso: #3a2f12;
+  --resaltador: #ffc93c;
   --sombra: none;
   color-scheme: dark;
 }
@@ -49,10 +54,10 @@ body {
   margin: 0;
   background: var(--fondo);
   color: var(--texto);
-  font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: 15px/1.5 var(--letra-texto);
 }
 button { font: inherit; cursor: pointer; color: inherit; }
-h1, h2, h3 { margin: 0; line-height: 1.2; }
+h1, h2, h3 { margin: 0; line-height: 1.2; font-family: var(--letra-marca); font-weight: 600; }
 
 .app { max-width: 1120px; margin: 0 auto; padding: 0 16px 32px; }
 
@@ -64,13 +69,10 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
 }
 .marca { display: flex; align-items: center; gap: 10px; }
-.logo {
-  width: 38px; height: 38px; border-radius: 10px;
-  display: grid; place-items: center;
-  background: var(--acento); color: var(--acento-texto); font-weight: 800; font-size: 20px;
-}
-.marca h1 { font-size: 19px; }
-.marca p { margin: 0; color: var(--suave); font-size: 13px; }
+.simbolo { flex: none; display: block; }
+.marca-nombre { font-size: 28px; line-height: 1; font-weight: 600; letter-spacing: -0.01em; }
+.marca-nombre span { color: var(--acento); font-weight: 500; }
+.marca p { margin: 2px 0 0; color: var(--suave); font-size: 13px; font-family: var(--letra-marca); font-weight: 500; }
 
 .pestanas { display: none; background: var(--superficie); border: 1px solid var(--borde); border-radius: 999px; padding: 3px; }
 .pestanas button { border: 0; background: none; padding: 6px 14px; border-radius: 999px; }
@@ -116,7 +118,7 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
 img.foto-vacia { visibility: hidden; }
 .tarjeta-titulo { min-width: 0; }
 .tarjeta h3 { font-size: 16px; font-weight: 600; }
-.ahorro { color: var(--acento); font-weight: 600; }
+.ahorro { color: var(--acento-letra); font-weight: 600; }
 
 .precios, .totales, .items { list-style: none; margin: 10px 0 0; padding: 0; }
 .precio, .total {
@@ -137,7 +139,7 @@ a.super:hover { text-decoration: underline; }
 
 .acciones { margin-top: 10px; }
 .boton {
-  width: 100%; border: 1px solid var(--acento); color: var(--acento); background: none;
+  width: 100%; border: 1px solid var(--acento); color: var(--acento-letra); background: none;
   border-radius: 10px; padding: 9px; font-weight: 600;
 }
 .boton:hover { background: var(--acento-suave); }
@@ -267,7 +269,7 @@ a.super:hover { text-decoration: underline; }
 .tabla th, .tabla td { padding: 8px 6px; border-bottom: 1px solid var(--borde); text-align: right; white-space: nowrap; }
 .tabla th { vertical-align: bottom; }
 .tabla th:first-child, .tabla td:first-child { text-align: left; white-space: normal; min-width: 160px; }
-.tabla td.barato { background: color-mix(in srgb, var(--resaltador) 45%, transparent); font-weight: 700; }
+.tabla td.barato { background: color-mix(in srgb, var(--resaltador) 45%, transparent); font-weight: 700; color: var(--texto); }
 .tabla tfoot td { font-weight: 700; border-bottom: 0; }
 .tabla-producto small { color: var(--suave); }
 
@@ -314,7 +316,7 @@ a.super:hover { text-decoration: underline; }
 }
 .ubicacion-boton span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ubicacion-boton:not(.elegida) { border-color: var(--acento); background: var(--acento-suave); }
-.ubicacion-boton u { color: var(--acento); margin-left: 4px; }
+.ubicacion-boton u { color: var(--acento-letra); margin-left: 4px; }
 .pin-chico {
   flex: none; width: 12px; height: 12px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
   background: var(--acento);
@@ -361,7 +363,7 @@ a.super:hover { text-decoration: underline; }
 .pin-sucursal img { width: 20px; height: 20px; object-fit: contain; }
 .pin-persona span {
   display: block; width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
-  background: #12a150; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .4);
+  background: var(--acento); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .4);
 }
 .leaflet-container { font: inherit; }
 
@@ -389,7 +391,7 @@ a.super:hover { text-decoration: underline; }
 .cuenta-formulario small { color: var(--suave); font-weight: 400; }
 .cuenta-formulario .caja-busqueda { margin: 0; }
 .cuenta-error { color: #b42318; font-size: 14px; }
-.cuenta-ok { color: var(--acento); font-size: 14px; }
+.cuenta-ok { color: var(--acento-letra); font-size: 14px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .cuenta-error { color: #ff8a80; } }
 :root[data-theme='dark'] .cuenta-error { color: #ff8a80; }
 .cuenta-botones { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -446,3 +448,8 @@ a.super:hover { text-decoration: underline; }
 .info p, .info li { line-height: 1.55; }
 .info ul { padding-left: 20px; }
 .info li + li { margin-top: 6px; }
+
+/* Marca Tu Bolsi: los precios van en la letra de la marca */
+.monto, .barra-valor b, .columna-valor b, .recomendacion .grande, .cercana-km { font-family: var(--letra-marca); font-weight: 600; }
+.tabla tfoot td { font-family: var(--letra-marca); }
+.etiqueta, .tu-super, .avatar { font-family: var(--letra-texto); }

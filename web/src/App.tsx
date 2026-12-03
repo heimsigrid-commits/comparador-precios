@@ -7,6 +7,7 @@ import { MiLista } from './MiLista';
 import { Resumen } from './Resumen';
 import { Cuenta } from './Cuenta';
 import { Info } from './Info';
+import { Marca } from './Marca';
 import { guardarPreferencias, leerPreferencias, supabase } from './supabase';
 // El mapa se carga recién cuando se abre (así la página inicial es más liviana)
 const Ubicacion = lazy(() => import('./Ubicacion'));
@@ -216,13 +217,7 @@ export function App() {
   return (
     <div className="app">
       <header className="cabecera">
-        <div className="marca">
-          <span className="logo" aria-hidden="true">$</span>
-          <div>
-            <h1>Comparador La Plata</h1>
-            <p>Encontrá dónde te conviene hacer las compras</p>
-          </div>
-        </div>
+        <Marca />
         <button className={'cuenta-boton' + (sesion ? ' con-sesion' : '')} onClick={() => irA('cuenta')} hidden={vista === 'cuenta'}>
           {sesion ? (
             <>
