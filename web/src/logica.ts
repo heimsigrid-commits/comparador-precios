@@ -171,3 +171,30 @@ const formato = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'A
 export const pesos = (n: number) => formato.format(n);
 
 export const NOMBRE_MODO: Record<Modo, string> = { gondola: 'en el local', online: 'online' };
+
+// --- Filtros del buscador ---
+
+// Marcas de una lista de productos, de la más frecuente a la menos (agrupando "PLAYADITO" y "Playadito")
+export function marcasDe(productos: Producto[]): { clave: string; nombre: string; cantidad: number }[] {
+  const marcas = new Map<string, { clave: string; nombre: string; cantidad: number }>();
+  for (const p of productos) {
+    const clave = normalizar(p.marca.trim());
+    if (!clave) continue;
+    const m = marcas.get(clave) ?? { clave, nombre: p.marca.trim(), cantidad: 0 };
+    // Preferimos el nombre que no está todo en mayúsculas
+    if (m.nombre === m.nombre.toUpperCase() && p.marca !== p.marca.toUpperCase()) m.nombre = p.marca.trim();
+    m.cantidad++;
+    marcas.set(clave, m);
+  }
+  return [...marcas.values()].sort((a, b) => b.cantidad - a.cantidad || a.nombre.localeCompare(b.nombre));
+}
+
+// Precio más bajo de un producto entre todos los súper (en el modo elegido)
+export function precioMinimo(p: Producto, modo: Modo, cerca: Cercania | null): number {
+  let min = Infinity;
+  for (const info of Object.values(p.precios)) {
+    const x = precioSegun(info, modo, cerca);
+    if (x !== null && x < min) min = x;
+  }
+  return min;
+}

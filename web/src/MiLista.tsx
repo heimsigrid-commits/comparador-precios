@@ -7,6 +7,8 @@ interface Props {
   datos: Datos;
   modo: Modo;
   cerca: Cercania | null;
+  elegido: string | null; // súper que la persona eligió (aunque no sea el más barato)
+  onElegir: (superId: string | null) => void;
   productosPorEan: Map<string, Producto>;
   supers: Map<string, Supermercado>;
   lista: Lista;
@@ -19,6 +21,8 @@ export function MiLista({
   datos,
   modo,
   cerca,
+  elegido,
+  onElegir,
   productosPorEan,
   supers,
   lista,
@@ -44,6 +48,7 @@ export function MiLista({
   const masCaroCompleto = completos[completos.length - 1];
   const sueltos = porSuper.filter((t) => t.faltan.length > 0 && t.tiene > 0);
   const supersEnCombinacion = new Set(mejorCombinacion.compras.map((c) => c.superId));
+  const totalElegido = elegido ? porSuper.find((t) => t.superId === elegido && t.tiene > 0) : undefined;
 
   return (
     <section className="lista">
@@ -54,7 +59,29 @@ export function MiLista({
         </button>
       </div>
 
-      {ganador ? (
+      {totalElegido ? (
+        <div className="recomendacion elegido">
+          <p className="chico">Elegiste comprar {modo === 'online' ? 'online ' : ''}en</p>
+          <p className="grande">
+            <Logo super_={supers.get(totalElegido.superId)!} tamano={34} />
+            {supers.get(totalElegido.superId)?.nombre}
+          </p>
+          <p>
+            Total: <b>{pesos(totalElegido.total)}</b>
+            {totalElegido.faltan.length > 0 && <> (sin precio de {totalElegido.faltan.length})</>}
+          </p>
+          {ganador && ganador !== totalElegido && totalElegido.faltan.length === 0 && (
+            <p>
+              Pagás <b>{pesos(totalElegido.total - ganador.total)} más</b> que en {supers.get(ganador.superId)?.nombre}, el
+              más barato.
+            </p>
+          )}
+          {ganador === totalElegido && <p>¡Es el más barato para tu lista!</p>}
+          <button className="enlace" onClick={() => onElegir(null)}>
+            Ver la recomendación
+          </button>
+        </div>
+      ) : ganador ? (
         <div className="recomendacion">
           <p className="chico">{modo === 'online' ? 'Comprando online, te conviene' : 'Te conviene ir a'}</p>
           <p className="grande">
@@ -85,12 +112,22 @@ export function MiLista({
       </button>
 
       <h3>Total por supermercado ({NOMBRE_MODO[modo]})</h3>
+      <p className="nota-chica">¿Preferís otro? Tocá un supermercado para elegirlo.</p>
       <ul className="totales">
         {[...completos, ...sueltos].map((t) => {
           const s = supers.get(t.superId)!;
           const suc = cerca?.masCercana.get(t.superId);
           return (
-            <li key={t.superId} className={t === ganador ? 'total mejor' : 'total'}>
+            <li
+              key={t.superId}
+              className={'total' + (t === ganador ? ' mejor' : '') + (t.superId === elegido ? ' elegida' : '')}
+              role="button"
+              tabIndex={0}
+              aria-pressed={t.superId === elegido}
+              title={t.superId === elegido ? 'Tu súper elegido (tocá para quitarlo)' : `Elegir ${s.nombre}`}
+              onClick={() => onElegir(t.superId === elegido ? null : t.superId)}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onElegir(t.superId === elegido ? null : t.superId)}
+            >
               <Logo super_={s} tamano={24} />
               <span className="super">
                 {s.nombre}

@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import type { Datos, Lista, Modo, Ubicacion as TUbicacion } from './tipos';
-import { buscar, calcularCercania, indexar } from './logica';
+import { buscar, calcularCercania, indexar, marcasDe, normalizar, precioMinimo } from './logica';
 import { TarjetaProducto } from './TarjetaProducto';
 import { MiLista } from './MiLista';
 import { Resumen } from './Resumen';
 import { Cuenta } from './Cuenta';
+import { Info } from './Info';
 import { guardarPreferencias, leerPreferencias, supabase } from './supabase';
 // El mapa se carga recién cuando se abre (así la página inicial es más liviana)
 const Ubicacion = lazy(() => import('./Ubicacion'));
@@ -13,6 +14,7 @@ const Ubicacion = lazy(() => import('./Ubicacion'));
 const CLAVE_LISTA = 'comparador-lista-v1';
 const CLAVE_MODO = 'comparador-modo-v1';
 const CLAVE_UBICACION = 'comparador-ubicacion-v1';
+const CLAVE_ELEGIDO = 'comparador-super-elegido-v1';
 
 // La lista se guarda en el navegador, así no se pierde al recargar la página.
 function leerLista(): Lista {
@@ -47,7 +49,8 @@ function combinarListas(a: Lista, b: Lista): Lista {
   return r;
 }
 
-type Vista = 'principal' | 'resumen' | 'ubicacion' | 'cuenta';
+type Vista = 'principal' | 'resumen' | 'ubicacion' | 'cuenta' | 'info';
+type Orden = 'comparados' | 'precio';
 
 export function App() {
   const [datos, setDatos] = useState<Datos | null>(null);
@@ -58,6 +61,17 @@ export function App() {
   const [categoria, setCategoria] = useState<string | null>(null);
   const [limite, setLimite] = useState(40);
   const [vista, setVista] = useState<Vista>('principal');
+  const [marca, setMarca] = useState<string | null>(null);
+  const [orden, setOrden] = useState<Orden>('comparados');
+  const [verTodasMarcas, setVerTodasMarcas] = useState(false);
+  // Súper que la persona eligió para comprar (aunque no sea el más barato)
+  const [elegido, setElegido] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(CLAVE_ELEGIDO);
+    } catch {
+      return null;
+    }
+  });
   const [modo, setModo] = useState<Modo>(leerModo);
   const [ubicacion, setUbicacion] = useState<TUbicacion | null>(leerUbicacion);
   const [sesion, setSesion] = useState<Session | null>(null);
@@ -136,6 +150,15 @@ export function App() {
 
   useEffect(() => {
     try {
+      if (elegido) localStorage.setItem(CLAVE_ELEGIDO, elegido);
+      else localStorage.removeItem(CLAVE_ELEGIDO);
+    } catch {
+      /* sin almacenamiento */
+    }
+  }, [elegido]);
+
+  useEffect(() => {
+    try {
       if (ubicacion) localStorage.setItem(CLAVE_UBICACION, JSON.stringify(ubicacion));
       else localStorage.removeItem(CLAVE_UBICACION);
     } catch {
@@ -147,13 +170,28 @@ export function App() {
   const productosPorEan = useMemo(() => new Map(datos?.productos.map((p) => [p.ean, p])), [datos]);
   const supers = useMemo(() => new Map(datos?.supermercados.map((s) => [s.id, s])), [datos]);
   const cerca = useMemo(() => (datos ? calcularCercania(datos, ubicacion) : null), [datos, ubicacion]);
-  const resultados = useMemo(
-    () => buscar(indice, consulta, categoria, limite + 1),
-    [indice, consulta, categoria, limite],
-  );
-  const hayMas = resultados.length > limite;
-  // Al cambiar la búsqueda o la categoría volvemos a mostrar los primeros 40.
-  useEffect(() => setLimite(40), [consulta, categoria]);
+  // Todo lo que coincide con la búsqueda; después se filtra por marca, se ordena y se muestra de a 40
+  const coincidencias = useMemo(() => buscar(indice, consulta, categoria, 100_000), [indice, consulta, categoria]);
+  const marcas = useMemo(() => marcasDe(coincidencias), [coincidencias]);
+  const resultadosTodos = useMemo(() => {
+    let r = marca ? coincidencias.filter((p) => normalizar(p.marca.trim()) === marca) : coincidencias;
+    if (orden === 'precio') {
+      r = r
+        .map((p) => ({ p, precio: precioMinimo(p, modo, cerca) }))
+        .sort((a, b) => a.precio - b.precio)
+        .map((x) => x.p);
+    }
+    return r;
+  }, [coincidencias, marca, orden, modo, cerca]);
+  const resultados = resultadosTodos.slice(0, limite);
+  const hayMas = resultadosTodos.length > limite;
+  // Al cambiar la búsqueda o la categoría volvemos a mostrar los primeros 40 y sacamos el filtro de marca.
+  useEffect(() => {
+    setLimite(40);
+    setMarca(null);
+    setVerTodasMarcas(false);
+  }, [consulta, categoria]);
+  useEffect(() => setLimite(40), [marca, orden]);
 
   // Cantidad de productos comparables (en 2 o más súper) por categoría
   const conteo = useMemo(() => {
@@ -201,10 +239,12 @@ export function App() {
           <span className="modo-pregunta">¿Cómo vas a comprar?</span>
           <div className="modo-opciones">
             <button role="radio" aria-checked={modo === 'gondola'} className={modo === 'gondola' ? 'activa' : ''} onClick={() => setModo('gondola')}>
-              En el local
+              <b>En el local</b>
+              <small>precio en góndola</small>
             </button>
             <button role="radio" aria-checked={modo === 'online'} className={modo === 'online' ? 'activa' : ''} onClick={() => setModo('online')}>
-              Online
+              <b>Online</b>
+              <small>precio de la web</small>
             </button>
           </div>
         </div>
@@ -237,6 +277,8 @@ export function App() {
       {error && <p className="mensaje">No se pudieron cargar los precios. Probá recargar la página.</p>}
       {!datos && !error && <p className="mensaje">Cargando precios…</p>}
 
+      {datos && vista === 'info' && <Info datos={datos} onVolver={() => irA('principal')} />}
+
       {vista === 'cuenta' && (
         <Cuenta sesion={sesion} estadoGuardado={estadoGuardado} onCerrar={() => irA('principal')} />
       )}
@@ -258,6 +300,7 @@ export function App() {
           datos={datos}
           modo={modo}
           cerca={cerca}
+          elegido={elegido}
           productosPorEan={productosPorEan}
           supers={supers}
           lista={lista}
@@ -280,10 +323,13 @@ export function App() {
 
             <p className="nota-modo">
               {modo === 'online'
-                ? 'Precios de las tiendas online de cada supermercado. Puede haber costo de envío.'
+                ? 'Mostrando precios de las tiendas online de cada supermercado (puede haber costo de envío). '
                 : cerca
-                  ? 'Precios en góndola de la sucursal más cercana a vos que tiene cada producto (fuente: Precios Claros).'
-                  : 'Precios en góndola: la sucursal más barata del Gran La Plata (fuente: Precios Claros). Elegí tu ubicación para ver los de tu zona.'}
+                  ? 'Mostrando precios en góndola de la sucursal más cercana a vos que tiene cada producto. '
+                  : 'Mostrando precios en góndola de la sucursal más barata del Gran La Plata. Elegí tu ubicación para ver los de tu zona. '}
+              <button className="enlace" onClick={() => irA('info')}>
+                ¿De dónde salen los precios?
+              </button>
             </p>
 
             {categoriaActual && (
@@ -317,13 +363,48 @@ export function App() {
               <p className="mensaje">No encontramos “{consulta}”. Probá con otra palabra.</p>
             ) : (
               <div className="resultados">
-                {resultados.slice(0, limite).map((p) => (
+                <div className="filtros">
+                  <p className="filtros-total">
+                    {resultadosTodos.length.toLocaleString('es-AR')} productos
+                    {marca && ` de ${marcas.find((m) => m.clave === marca)?.nombre ?? ''}`}
+                  </p>
+                  <label className="orden">
+                    Ordenar:
+                    <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)}>
+                      <option value="comparados">En más supermercados</option>
+                      <option value="precio">Más baratos primero</option>
+                    </select>
+                  </label>
+                </div>
+                {marcas.length > 1 && (
+                  <div className="marcas" role="group" aria-label="Filtrar por marca">
+                    <button className={'chip' + (marca === null ? ' activa' : '')} onClick={() => setMarca(null)}>
+                      Todas las marcas
+                    </button>
+                    {(verTodasMarcas ? marcas : marcas.slice(0, 10)).map((m) => (
+                      <button
+                        key={m.clave}
+                        className={'chip' + (marca === m.clave ? ' activa' : '')}
+                        onClick={() => setMarca(marca === m.clave ? null : m.clave)}
+                      >
+                        {m.nombre} <small>{m.cantidad}</small>
+                      </button>
+                    ))}
+                    {marcas.length > 10 && (
+                      <button className="enlace" onClick={() => setVerTodasMarcas((v) => !v)}>
+                        {verTodasMarcas ? 'Ver menos marcas' : `Ver las ${marcas.length} marcas`}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {resultados.map((p) => (
                   <TarjetaProducto
                     key={p.ean}
                     producto={p}
                     supers={supers}
                     modo={modo}
                     cerca={cerca}
+                    elegido={elegido}
                     cantidad={lista[p.ean] ?? 0}
                     onCambiarCantidad={cambiarCantidad}
                   />
@@ -342,6 +423,8 @@ export function App() {
               datos={datos}
               modo={modo}
               cerca={cerca}
+              elegido={elegido}
+              onElegir={setElegido}
               productosPorEan={productosPorEan}
               supers={supers}
               lista={lista}
@@ -363,7 +446,10 @@ export function App() {
               {new Date(datos.gondolaActualizada + 'T12:00:00').toLocaleDateString('es-AR', { dateStyle: 'long' })}
             </>
           )}
-          . Versión de prueba.
+          . Versión de prueba.{' '}
+          <button className="enlace" onClick={() => irA('info')}>
+            ¿De dónde salen los precios?
+          </button>
         </footer>
       )}
     </div>

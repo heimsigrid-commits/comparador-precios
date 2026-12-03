@@ -9,16 +9,17 @@ interface Props {
   supers: Map<string, Supermercado>;
   modo: Modo;
   cerca: Cercania | null; // null si la persona no eligió su ubicación
+  elegido: string | null; // súper que la persona eligió para comprar
   cantidad: number;
   onCambiarCantidad: (ean: string, cantidad: number) => void;
 }
 
-export function TarjetaProducto({ producto, supers, modo, cerca, cantidad, onCambiarCantidad }: Props) {
+export function TarjetaProducto({ producto, supers, modo, cerca, elegido, cantidad, onCambiarCantidad }: Props) {
   const filas = preciosOrdenados(producto, modo, cerca);
   const conPrecio = filas.filter((f) => f.precio !== null);
   const masBarato = conPrecio[0]?.precio ?? 0;
   const masCaro = conPrecio[conPrecio.length - 1]?.precio ?? 0;
-  const etiquetaOtro = otroModo(modo) === 'online' ? 'online' : 'góndola';
+  const etiquetaOtro = otroModo(modo) === 'online' ? 'Online' : 'En el local';
 
   return (
     <article className="tarjeta">
@@ -52,6 +53,10 @@ export function TarjetaProducto({ producto, supers, modo, cerca, cantidad, onCam
         </div>
       </div>
 
+      <p className="barras-titulo">
+        Precio <b>{modo === 'gondola' ? 'en el local' : 'online'}</b>
+        <span> · debajo, en gris: {etiquetaOtro.toLowerCase()}</span>
+      </p>
       {/* Gráfico de barras: el largo de cada barra es proporcional al precio */}
       <ul className="barras" aria-label="Precio en cada supermercado">
         {filas.map((f, i) => {
@@ -68,10 +73,18 @@ export function TarjetaProducto({ producto, supers, modo, cerca, cantidad, onCam
           const esMejor = i === 0 && !sinDato && conPrecio.length > 1;
           const dif = sinDato ? 0 : f.precio! - masBarato;
           return (
-            <li key={f.superId} className={'barra-fila' + (esMejor ? ' mejor' : '') + (sinDato ? ' sin-dato' : '')}>
+            <li
+              key={f.superId}
+              className={
+                'barra-fila' + (esMejor ? ' mejor' : '') + (sinDato ? ' sin-dato' : '') + (f.superId === elegido ? ' elegida' : '')
+              }
+            >
               <a className="barra-super" href={href} target="_blank" rel="noreferrer" title={`Ir a ${s.nombre}`}>
                 <Logo super_={s} />
-                <span className="barra-nombre">{s.nombre}</span>
+                <span className="barra-nombre">
+                  {s.nombre}
+                  {f.superId === elegido && <small className="tu-super">tu súper</small>}
+                </span>
               </a>
               <div className="barra-pista">
                 {sinDato ? (
@@ -87,16 +100,19 @@ export function TarjetaProducto({ producto, supers, modo, cerca, cantidad, onCam
               <div className="barra-valor">
                 {sinDato ? (
                   <small>
-                    {etiquetaOtro} {otro !== null ? pesos(otro) : '—'}
+                    {etiquetaOtro}: {otro !== null ? pesos(otro) : 'tampoco'}
                   </small>
                 ) : (
                   <>
                     <b>{pesos(f.precio!)}</b>
-                    {(dif > 0 || otro !== null) && (
+                    {dif > 0 && (
+                      <small className="dif" title={`${pesos(dif)} más que en el más barato`}>
+                        {pesos(dif)} más caro
+                      </small>
+                    )}
+                    {otro !== null && (
                       <small className="otro-precio">
-                        {dif > 0 && `+${pesos(dif)}`}
-                        {dif > 0 && otro !== null && ' · '}
-                        {otro !== null && `${etiquetaOtro} ${pesos(otro)}`}
+                        {etiquetaOtro}: {pesos(otro)}
                       </small>
                     )}
                     {deSucursal && sucursal && (

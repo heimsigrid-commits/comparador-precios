@@ -277,6 +277,15 @@ a.super:hover { text-decoration: underline; }
 .modo-opciones { display: flex; background: var(--superficie); border: 1px solid var(--borde); border-radius: 999px; padding: 3px; }
 .modo-opciones button { border: 0; background: none; padding: 7px 14px; border-radius: 999px; font-weight: 600; color: var(--suave); }
 .modo-opciones button.activa { background: var(--texto); color: var(--fondo); }
+/* Selector principal "¿Cómo vas a comprar?": más grande y con explicación */
+.modo { background: var(--superficie); border: 2px solid var(--acento); border-radius: 16px; padding: 6px 6px 6px 14px; }
+.modo-pregunta { font-size: 14px; font-weight: 700; color: var(--texto); }
+.modo .modo-opciones { border: 0; padding: 0; gap: 4px; background: none; }
+.modo .modo-opciones button { display: flex; flex-direction: column; align-items: center; line-height: 1.15; padding: 7px 16px; border-radius: 12px; }
+.modo .modo-opciones button b { font-size: 15px; }
+.modo .modo-opciones button small { font-size: 11px; font-weight: 400; opacity: .85; }
+.modo .modo-opciones button.activa { background: var(--acento); color: var(--acento-texto); }
+.modo .modo-opciones button:not(.activa):hover { background: var(--acento-suave); color: var(--texto); }
 .nota-modo { font-size: 12px; color: var(--suave); margin: 8px 2px 0; }
 @media (max-width: 820px) {
   .modo { order: 3; width: 100%; justify-content: space-between; }
@@ -386,3 +395,54 @@ a.super:hover { text-decoration: underline; }
 .cuenta-botones { display: flex; gap: 10px; flex-wrap: wrap; }
 
 .por-nombre { font-style: italic; text-decoration: underline dotted; cursor: help; }
+
+/* Título del gráfico de cada producto */
+.barras-titulo { margin: 12px 0 0; font-size: 12px; color: var(--suave); }
+.barras-titulo b { color: var(--texto); }
+.barra-valor .dif { color: var(--texto); opacity: .8; }
+
+/* Súper elegido por la persona */
+.barra-fila.elegida { outline: 2px solid var(--acento); outline-offset: -2px; }
+.tu-super {
+  display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px;
+  background: var(--acento); color: var(--acento-texto); font-size: 10px; font-weight: 700; vertical-align: middle;
+}
+.columna-super .tu-super { margin: 0; }
+.columna.elegida .columna-super span { font-weight: 700; }
+.total { cursor: pointer; }
+.total:hover { outline: 1px solid var(--borde); }
+.total.elegida { outline: 2px solid var(--acento); }
+.recomendacion.elegido { background: var(--acento-suave); border: 2px solid var(--acento); }
+.recomendacion .enlace { margin-top: 6px; }
+.resumen-elegido { margin: 4px 0; padding: 8px 12px; border-radius: 10px; background: var(--acento-suave); }
+.nota-chica { font-size: 12px; color: var(--suave); margin: 2px 0 0; }
+
+/* Filtros de búsqueda: marcas y orden */
+.filtros { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.filtros-total { margin: 0; font-size: 13px; color: var(--suave); }
+.orden { font-size: 13px; color: var(--suave); display: flex; align-items: center; gap: 6px; }
+.orden select {
+  font: inherit; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde);
+  border-radius: 8px; padding: 4px 8px;
+}
+.marcas { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip {
+  border: 1px solid var(--borde); background: var(--superficie); border-radius: 999px;
+  padding: 4px 10px; font-size: 13px;
+}
+.chip small { color: var(--suave); margin-left: 2px; }
+.chip.activa { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+.chip.activa small { color: inherit; opacity: .8; }
+.nota-modo .enlace { font-size: 12px; }
+.pie .enlace { font-size: 12px; }
+
+/* Página de metodología */
+.info {
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; box-shadow: var(--sombra);
+  padding: clamp(16px, 3vw, 28px); max-width: 760px;
+}
+.info h2 { font-size: clamp(22px, 3.2vw, 30px); margin: 12px 0 6px; }
+.info h3 { font-size: 16px; margin: 22px 0 6px; }
+.info p, .info li { line-height: 1.55; }
+.info ul { padding-left: 20px; }
+.info li + li { margin-top: 6px; }

@@ -17,13 +17,14 @@ interface Props {
   datos: Datos;
   modo: Modo;
   cerca: Cercania | null;
+  elegido: string | null;
   productosPorEan: Map<string, Producto>;
   supers: Map<string, Supermercado>;
   lista: Lista;
   onVolver: () => void;
 }
 
-export function Resumen({ datos, modo, cerca, productosPorEan, supers, lista, onVolver }: Props) {
+export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, lista, onVolver }: Props) {
   const eans = Object.keys(lista).filter((e) => productosPorEan.has(e));
   const unidades = eans.reduce((s, e) => s + lista[e], 0);
   const resultados: Record<Modo, ResultadoLista> = {
@@ -34,6 +35,7 @@ export function Resumen({ datos, modo, cerca, productosPorEan, supers, lista, on
   const ganador = ganadorDe(modo);
   const ganadorOtro = ganadorDe(otroModo(modo));
   const columnasTabla = resultados[modo].porSuper.filter((t) => t.tiene > 0);
+  const totalElegido = elegido ? resultados[modo].porSuper.find((t) => t.superId === elegido && t.tiene > 0) : undefined;
 
   return (
     <section className="resumen">
@@ -51,6 +53,14 @@ export function Resumen({ datos, modo, cerca, productosPorEan, supers, lista, on
           <>Ningún supermercado tiene precio {modo === 'gondola' ? 'de góndola' : 'online'} de todos tus productos</>
         )}
       </h2>
+      {totalElegido && ganador && totalElegido !== ganador && (
+        <p className="resumen-elegido">
+          Elegiste <b>{supers.get(totalElegido.superId)?.nombre}</b>: {pesos(totalElegido.total)}
+          {totalElegido.faltan.length > 0
+            ? ` (sin precio de ${totalElegido.faltan.length} productos).`
+            : `, ${pesos(totalElegido.total - ganador.total)} más que en ${supers.get(ganador.superId)?.nombre}.`}
+        </p>
+      )}
       <p className="detalle">
         {eans.length} productos ({unidades} unidades).
         {ganadorOtro && (
@@ -66,7 +76,7 @@ export function Resumen({ datos, modo, cerca, productosPorEan, supers, lista, on
       </p>
 
       {[modo, otroModo(modo)].map((m) => (
-        <Grafico key={m} modo={m} resultado={resultados[m]} supers={supers} destacado={m === modo} cerca={cerca} />
+        <Grafico key={m} modo={m} resultado={resultados[m]} supers={supers} destacado={m === modo} cerca={cerca} elegido={elegido} />
       ))}
 
       {/* Detalle: precio de cada producto en cada súper, en el modo elegido */}
@@ -133,12 +143,14 @@ function Grafico({
   supers,
   destacado,
   cerca,
+  elegido,
 }: {
   modo: Modo;
   resultado: ResultadoLista;
   supers: Map<string, Supermercado>;
   destacado: boolean;
   cerca: Cercania | null;
+  elegido: string | null;
 }) {
   const columnas = resultado.porSuper.filter((t) => t.tiene > 0);
   const ganador = columnas.find((t) => t.faltan.length === 0);
@@ -160,7 +172,9 @@ function Grafico({
             return (
               <div
                 key={t.superId}
-                className={'columna' + (esGanador ? ' mejor' : '') + (incompleto ? ' incompleta' : '')}
+                className={
+                  'columna' + (esGanador ? ' mejor' : '') + (incompleto ? ' incompleta' : '') + (t.superId === elegido ? ' elegida' : '')
+                }
                 title={incompleto ? 'Sin precio de: ' + t.faltan.join(', ') : undefined}
               >
                 <div className="columna-valor">
@@ -190,6 +204,7 @@ function Grafico({
                 <div className="columna-super">
                   <Logo super_={s} tamano={32} />
                   <span>{s.nombre}</span>
+                  {t.superId === elegido && <small className="tu-super">tu súper</small>}
                   {suc !== undefined && (
                     <small className="columna-distancia" title={cerca!.sucursales[suc].direccion}>
                       a {kilometros(cerca!.km[suc])}
