@@ -1,8 +1,29 @@
 // Muestra un producto con su precio en cada supermercado, según cómo compra la persona
 // (en el local o online). El otro precio se muestra chico, para comparar.
+import { useState } from 'react';
 import type { Modo, Producto, Supermercado } from './tipos';
 import { gondolaCerca, kilometros, otroModo, pesos, precioSegun, preciosOrdenados, type Cercania } from './logica';
 import { Logo } from './Logo';
+import { AvisoPrecio } from './AvisoPrecio';
+import type { ResumenAviso } from './supabase';
+
+const MOTIVO_CORTO: Record<ResumenAviso['motivo'], string> = {
+  precio_distinto: 'otro precio',
+  sin_stock: 'sin stock',
+  no_lo_venden: 'no lo venden',
+  otro: 'otro problema',
+};
+
+// "⚠ 2 avisos de otro precio (último: $4.500)"
+function textoAvisos(lista: ResumenAviso[]): string {
+  return lista
+    .map((r) => {
+      const cuantos = r.cantidad === 1 ? '1 aviso' : `${r.cantidad} avisos`;
+      const precio = r.motivo === 'precio_distinto' && r.ultimo_precio ? ` (último: ${pesos(r.ultimo_precio)})` : '';
+      return `${cuantos} de ${MOTIVO_CORTO[r.motivo]}${precio}`;
+    })
+    .join(' · ');
+}
 
 interface Props {
   producto: Producto;
@@ -10,11 +31,25 @@ interface Props {
   modo: Modo;
   cerca: Cercania | null; // null si la persona no eligió su ubicación
   elegido: string | null; // súper que la persona eligió para comprar
+  avisos: Map<string, ResumenAviso[]> | null; // avisos de la gente de los últimos 30 días
+  onAvisoEnviado: () => void;
   cantidad: number;
   onCambiarCantidad: (ean: string, cantidad: number) => void;
 }
 
-export function TarjetaProducto({ producto, supers, modo, cerca, elegido, cantidad, onCambiarCantidad }: Props) {
+export function TarjetaProducto({
+  producto,
+  supers,
+  modo,
+  cerca,
+  elegido,
+  avisos,
+  onAvisoEnviado,
+  cantidad,
+  onCambiarCantidad,
+}: Props) {
+  const [avisando, setAvisando] = useState(false);
+  const [explicarNombre, setExplicarNombre] = useState<string | null>(null);
   const filas = preciosOrdenados(producto, modo, cerca);
   const conPrecio = filas.filter((f) => f.precio !== null);
   const masBarato = conPrecio[0]?.precio ?? 0;
@@ -134,12 +169,14 @@ export function TarjetaProducto({ producto, supers, modo, cerca, elegido, cantid
                       </small>
                     )}
                     {modo === 'gondola' && gondola?.nombreEnSuper && (
-                      <small
+                      <button
+                        type="button"
                         className="por-nombre"
-                        title={`${s.nombre} no publica el código de barras: lo comparamos por el nombre "${gondola.nombreEnSuper}"`}
+                        aria-expanded={explicarNombre === f.superId}
+                        onClick={() => setExplicarNombre(explicarNombre === f.superId ? null : f.superId)}
                       >
-                        comparado por nombre
-                      </small>
+                        comparado por nombre ⓘ
+                      </button>
                     )}
                     {modo === 'gondola' && gondola?.promo && (
                       <small className="promo" title={gondola.promo.leyenda}>
@@ -151,12 +188,40 @@ export function TarjetaProducto({ producto, supers, modo, cerca, elegido, cantid
                   </>
                 )}
               </div>
+              {explicarNombre === f.superId && gondola?.nombreEnSuper && (
+                <p className="barra-nota">
+                  {s.nombre} no publica el código de barras de sus productos, así que lo buscamos por el nombre. Lo
+                  publica como “{gondola.nombreEnSuper}”: coincide la marca, el tamaño y la variante.
+                </p>
+              )}
+              {avisos?.get(`${producto.ean}|${f.superId}`) && (
+                <p className="barra-nota antecedente">
+                  ⚠ En los últimos 30 días: {textoAvisos(avisos.get(`${producto.ean}|${f.superId}`)!)}
+                </p>
+              )}
             </li>
           );
         })}
       </ul>
 
+      {avisando && (
+        <AvisoPrecio
+          producto={producto}
+          supers={supers}
+          modo={modo}
+          cerca={cerca}
+          elegido={elegido}
+          onCerrar={() => setAvisando(false)}
+          onEnviado={onAvisoEnviado}
+        />
+      )}
+
       <div className="acciones">
+        {!avisando && (
+          <button className="enlace avisar" onClick={() => setAvisando(true)}>
+            {modo === 'gondola' ? '¿Fuiste y era otro precio?' : '¿El precio no era así?'}
+          </button>
+        )}
         {cantidad === 0 ? (
           <button className="boton" onClick={() => onCambiarCantidad(producto.ean, 1)}>
             + Agregar a mi lista

@@ -8,7 +8,8 @@ import { Resumen } from './Resumen';
 import { Cuenta } from './Cuenta';
 import { Info } from './Info';
 import { Marca } from './Marca';
-import { guardarPreferencias, leerPreferencias, supabase } from './supabase';
+import { Sugerir } from './Sugerir';
+import { guardarPreferencias, leerPreferencias, leerResumenAvisos, supabase, type ResumenAviso } from './supabase';
 // El mapa se carga recién cuando se abre (así la página inicial es más liviana)
 const Ubicacion = lazy(() => import('./Ubicacion'));
 
@@ -50,7 +51,7 @@ function combinarListas(a: Lista, b: Lista): Lista {
   return r;
 }
 
-type Vista = 'principal' | 'resumen' | 'ubicacion' | 'cuenta' | 'info';
+type Vista = 'principal' | 'resumen' | 'ubicacion' | 'cuenta' | 'info' | 'sugerir';
 type Orden = 'comparados' | 'precio';
 
 export function App() {
@@ -65,6 +66,15 @@ export function App() {
   const [marca, setMarca] = useState<string | null>(null);
   const [orden, setOrden] = useState<Orden>('comparados');
   const [verTodasMarcas, setVerTodasMarcas] = useState(false);
+  // Avisos de la gente ("el precio era otro") de los últimos 30 días
+  const [avisos, setAvisos] = useState<Map<string, ResumenAviso[]> | null>(null);
+  const cargarAvisos = () =>
+    leerResumenAvisos()
+      .then(setAvisos)
+      .catch(() => setAvisos(null));
+  useEffect(() => {
+    cargarAvisos();
+  }, []);
   // Súper que la persona eligió para comprar (aunque no sea el más barato)
   const [elegido, setElegido] = useState<string | null>(() => {
     try {
@@ -273,6 +283,7 @@ export function App() {
       {!datos && !error && <p className="mensaje">Cargando precios…</p>}
 
       {datos && vista === 'info' && <Info datos={datos} onVolver={() => irA('principal')} />}
+      {vista === 'sugerir' && <Sugerir onVolver={() => irA('principal')} />}
 
       {vista === 'cuenta' && (
         <Cuenta sesion={sesion} estadoGuardado={estadoGuardado} onCerrar={() => irA('principal')} />
@@ -286,6 +297,7 @@ export function App() {
             ubicacion={ubicacion}
             onElegir={setUbicacion}
             onCerrar={() => irA('principal')}
+            onSugerir={() => irA('sugerir')}
           />
         </Suspense>
       )}
@@ -351,7 +363,10 @@ export function App() {
                 </div>
                 <p className="detalle">
                   {datos.productos.length.toLocaleString('es-AR')} productos de {datos.supermercados.length}{' '}
-                  supermercados: {datos.supermercados.map((s) => s.nombre).join(', ')}.
+                  supermercados: {datos.supermercados.map((s) => s.nombre).join(', ')}.{' '}
+                  <button className="enlace" onClick={() => irA('sugerir')}>
+                    ¿Falta tu supermercado?
+                  </button>
                 </p>
               </div>
             ) : resultados.length === 0 ? (
@@ -400,6 +415,8 @@ export function App() {
                     modo={modo}
                     cerca={cerca}
                     elegido={elegido}
+                    avisos={avisos}
+                    onAvisoEnviado={cargarAvisos}
                     cantidad={lista[p.ean] ?? 0}
                     onCambiarCantidad={cambiarCantidad}
                   />
@@ -444,6 +461,10 @@ export function App() {
           . Versión de prueba.{' '}
           <button className="enlace" onClick={() => irA('info')}>
             ¿De dónde salen los precios?
+          </button>{' '}
+          ·{' '}
+          <button className="enlace" onClick={() => irA('sugerir')}>
+            ¿Falta tu supermercado? Escribinos
           </button>
         </footer>
       )}

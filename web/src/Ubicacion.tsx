@@ -13,6 +13,7 @@ const CENTRO_LA_PLATA = { lat: -34.9214, lon: -57.9545 };
 const CAJA = { oeste: -58.15, norte: -34.8, este: -57.8, sur: -35.08 };
 
 interface Props {
+  onSugerir?: () => void;
   datos: Datos;
   supers: Map<string, Supermercado>;
   ubicacion: TUbicacion | null;
@@ -59,7 +60,7 @@ const iconoPersona = L.divIcon({
   iconAnchor: [13, 26],
 });
 
-export default function Ubicacion({ datos, supers, ubicacion, onElegir, onCerrar }: Props) {
+export default function Ubicacion({ datos, supers, ubicacion, onElegir, onCerrar, onSugerir }: Props) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
   const pin = useRef<L.Marker | null>(null);
@@ -269,7 +270,12 @@ export default function Ubicacion({ datos, supers, ubicacion, onElegir, onCerrar
             })}
           </ul>
           <p className="nota">
-            Distancias en línea recta. Jumbo no tiene sucursal en La Plata.
+            Distancias en línea recta. Jumbo no tiene sucursal en La Plata.{' '}
+            {onSugerir && (
+              <button className="enlace" onClick={onSugerir}>
+                ¿Falta un supermercado cerca tuyo?
+              </button>
+            )}
           </p>
         </>
       )}

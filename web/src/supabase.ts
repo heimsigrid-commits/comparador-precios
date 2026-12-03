@@ -43,3 +43,57 @@ export function explicarError(mensaje: string): string {
   if (m.includes('failed to fetch') || m.includes('network')) return 'No hay conexión. Probá de nuevo.';
   return 'Algo salió mal: ' + mensaje;
 }
+
+// --- Avisos de precio y sugerencias ---
+
+export type MotivoAviso = 'precio_distinto' | 'sin_stock' | 'no_lo_venden' | 'otro';
+
+export interface Aviso {
+  ean: string;
+  super_id: string;
+  sucursal: string | null;
+  modo: Modo;
+  motivo: MotivoAviso;
+  precio_mostrado: number | null;
+  precio_visto: number | null;
+  comentario: string | null;
+}
+
+export async function mandarAviso(a: Aviso): Promise<void> {
+  const { error } = await supabase.from('reportes_precio').insert(a);
+  if (error) throw error;
+}
+
+export interface ResumenAviso {
+  ean: string;
+  super_id: string;
+  motivo: MotivoAviso;
+  cantidad: number;
+  ultimo_precio: number | null;
+  ultima_fecha: string;
+}
+
+// Avisos de los últimos 30 días, agrupados: "ean|super" -> lista de resúmenes por motivo
+export async function leerResumenAvisos(): Promise<Map<string, ResumenAviso[]>> {
+  const { data, error } = await supabase.rpc('resumen_reportes');
+  if (error) throw error;
+  const mapa = new Map<string, ResumenAviso[]>();
+  for (const r of (data ?? []) as ResumenAviso[]) {
+    const clave = `${r.ean}|${r.super_id}`;
+    mapa.set(clave, [...(mapa.get(clave) ?? []), r]);
+  }
+  return mapa;
+}
+
+export interface Sugerencia {
+  tipo: 'supermercado' | 'producto' | 'error' | 'otro';
+  supermercado: string | null;
+  zona: string | null;
+  mensaje: string;
+  contacto: string | null;
+}
+
+export async function mandarSugerencia(s: Sugerencia): Promise<void> {
+  const { error } = await supabase.from('sugerencias').insert(s);
+  if (error) throw error;
+}

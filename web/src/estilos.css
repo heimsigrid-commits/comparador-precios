@@ -453,3 +453,25 @@ a.super:hover { text-decoration: underline; }
 .monto, .barra-valor b, .columna-valor b, .recomendacion .grande, .cercana-km { font-family: var(--letra-marca); font-weight: 600; }
 .tabla tfoot td { font-family: var(--letra-marca); }
 .etiqueta, .tu-super, .avatar { font-family: var(--letra-texto); }
+/* Avisos de precio y sugerencias */
+.por-nombre { border: 0; background: none; padding: 0; color: var(--suave); font-size: 12px; font-style: italic; text-decoration: underline dotted; cursor: pointer; }
+.barra-nota { grid-column: 1 / -1; margin: 2px 0 4px; font-size: 12px; color: var(--suave); background: var(--fondo); border-radius: 8px; padding: 6px 10px; }
+.barra-nota.antecedente { color: #8a5300; background: var(--aviso); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .barra-nota.antecedente { color: #ffd38a; } }
+:root[data-theme='dark'] .barra-nota.antecedente { color: #ffd38a; }
+.acciones { display: flex; flex-direction: column; gap: 8px; }
+.acciones .avisar { order: 2; align-self: center; font-size: 13px; }
+.aviso-form { margin-top: 12px; padding: 14px; border-radius: 12px; border: 1px solid var(--borde); background: var(--fondo); display: grid; gap: 10px; }
+.aviso-form p { margin: 0; }
+.aviso-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.aviso-form select { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); }
+.aviso-form .caja-busqueda { margin: 0; }
+.aviso-motivos { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.aviso-motivos legend { font-size: 13px; font-weight: 600; margin-bottom: 4px; padding: 0; }
+.aviso-motivos .chip { font-weight: 400; cursor: pointer; display: inline-block; }
+.aviso-motivos input { position: absolute; opacity: 0; pointer-events: none; }
+.aviso-motivos .chip:focus-within { outline: 2px solid var(--acento); }
+.aviso-botones { display: flex; align-items: center; gap: 14px; }
+.aviso-botones .boton.principal { margin-top: 0; }
+.aviso-form.listo { background: var(--acento-suave); border-color: var(--acento); }
+.sugerir textarea.caja-busqueda { font: inherit; resize: vertical; min-height: 90px; }
