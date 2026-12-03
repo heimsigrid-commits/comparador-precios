@@ -17,7 +17,7 @@ Web y app (conectadas a la misma base de datos) para comparar precios de superme
 - App móvil.
 
 ## Marca
-Nombre: **Tu Bolsi**. Eslogan: «Un toque y comparás.» Colores, letras (Fredoka e Inter) y logo según el manual de marca. Los archivos del símbolo están en `web/public/marca/` y el logo de la cabecera en `web/src/Marca.tsx`.
+Nombre: **Tu Bolsi**. Eslogan: «Un toque y comparás.» Colores, letras (Fredoka y Nunito Sans) y logo según el manual de marca. Los archivos del símbolo están en `web/public/marca/` y el logo de la cabecera en `web/src/Marca.tsx`.
 
 ## Cómo está armado
 - `recolector/` → programa que lee los precios de los supermercados (hoy: Carrefour, Disco, Vea, Jumbo, Día, ChangoMás y El Nene).
