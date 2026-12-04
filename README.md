@@ -10,17 +10,16 @@ Web y app (conectadas a la misma base de datos) para comparar precios de superme
 5. Extras: chatbot, alertas, más ciudades
 
 ## Pendientes
-- Dominio propio (con eso: mails propios, "olvidé mi contraseña" y volver a pedir confirmación de mail).
+- Dominio propio y mail oficial (con eso: mails propios, "olvidé mi contraseña", volver a pedir confirmación de mail y que cada sugerencia o aviso nuevo llegue por mail, por ejemplo con Resend).
 - Nini y Vital (publican revistas en imagen; buscar otra fuente).
 - Mercado Libre como opción "online" aparte (varios vendedores, packs y envío por zona; requiere registrar la app).
-- Botón "en el local estaba a otro precio" para que las personas avisen diferencias.
 - App móvil.
 
 ## Marca
 Nombre: **Tu Bolsi**. Eslogan: «Un toque y comparás.» Colores, letras (Fredoka y Nunito Sans) y logo según el manual de marca. Los archivos del símbolo están en `web/public/marca/` y el logo de la cabecera en `web/src/Marca.tsx`.
 
 ## Cómo está armado
-- `recolector/` → programa que lee los precios de los supermercados (hoy: Carrefour, Disco, Vea, Jumbo, Día, ChangoMás y El Nene).
+- `recolector/` → programa que lee los precios de los supermercados (hoy: Carrefour, Disco, Vea, Jumbo, Día, ChangoMás, El Nene, Coto y Maxiconsumo; La Coope solo en el local).
 - `web/` → la página web (React + Vite).
 
 ## Probarlo en una computadora
