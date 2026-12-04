@@ -170,7 +170,7 @@ export function calcularLista(
 const formato = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 });
 export const pesos = (n: number) => formato.format(n);
 
-export const NOMBRE_MODO: Record<Modo, string> = { gondola: 'en el local', online: 'online' };
+export const NOMBRE_MODO: Record<Modo, string> = { gondola: 'en el súper', online: 'online' };
 
 // --- Filtros del buscador ---
 

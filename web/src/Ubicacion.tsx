@@ -180,7 +180,7 @@ export default function Ubicacion({ datos, supers, ubicacion, onElegir, onCerrar
       </button>
       <h2>¿Dónde vas a hacer las compras?</h2>
       <p className="detalle">
-        Los precios en el local cambian según la sucursal. Elegí tu ubicación y te mostramos el precio de la sucursal más
+        Los precios en el súper cambian según la sucursal. Elegí tu ubicación y te mostramos el precio de la sucursal más
         cercana de cada supermercado y a cuántos km queda. Tu ubicación queda guardada solo en este dispositivo.
       </p>
 

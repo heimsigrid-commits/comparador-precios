@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import type { Datos, Lista, Modo, Ubicacion as TUbicacion } from './tipos';
-import { buscar, calcularCercania, indexar, marcasDe, normalizar, precioMinimo } from './logica';
+import { buscar, calcularCercania, calcularLista, indexar, marcasDe, normalizar, pesos, precioMinimo } from './logica';
 import { TarjetaProducto } from './TarjetaProducto';
 import { MiLista } from './MiLista';
 import { Resumen } from './Resumen';
@@ -9,6 +9,8 @@ import { Cuenta } from './Cuenta';
 import { Info } from './Info';
 import { Marca } from './Marca';
 import { Sugerir } from './Sugerir';
+import { Pasos } from './Pasos';
+import { IconoCategoria, IconoOnline, IconoSuper, IconoBolsa } from './Iconos';
 import { guardarPreferencias, leerPreferencias, leerResumenAvisos, supabase, type ResumenAviso } from './supabase';
 // El mapa se carga recién cuando se abre (así la página inicial es más liviana)
 const Ubicacion = lazy(() => import('./Ubicacion'));
@@ -223,9 +225,31 @@ export function App() {
     });
 
   const cantidadEnLista = Object.keys(lista).length;
+  const cajaBusqueda = useRef<HTMLInputElement>(null);
+  const selectorModo = useRef<HTMLDivElement>(null);
+
+  // Súper más barato para la lista (para la barra de abajo en el celular)
+  const ganadorLista = useMemo(() => {
+    if (!datos || cantidadEnLista === 0) return null;
+    const { porSuper } = calcularLista(datos, productosPorEan, lista, modo, cerca);
+    return porSuper.find((t) => t.faltan.length === 0) ?? null;
+  }, [datos, productosPorEan, lista, modo, cerca, cantidadEnLista]);
+
+  const resaltar = (el: HTMLElement | null) => {
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('resaltado');
+    void el.offsetWidth; // reinicia la animación
+    el.classList.add('resaltado');
+  };
+  const irALista = () => {
+    setPestana('lista');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    resaltar(document.querySelector<HTMLElement>('.panel-lista .lista'));
+  };
 
   return (
-    <div className="app">
+    <div className="app" data-modo={modo}>
       <header className="cabecera">
         <Marca />
         <button className={'cuenta-boton' + (sesion ? ' con-sesion' : '')} onClick={() => irA('cuenta')} hidden={vista === 'cuenta'}>
@@ -240,16 +264,22 @@ export function App() {
             'Ingresar'
           )}
         </button>
-        <div className="modo" role="radiogroup" aria-label="¿Cómo vas a comprar?">
+        <div className="modo" role="radiogroup" aria-label="¿Cómo vas a comprar?" ref={selectorModo}>
           <span className="modo-pregunta">¿Cómo vas a comprar?</span>
           <div className="modo-opciones">
-            <button role="radio" aria-checked={modo === 'gondola'} className={modo === 'gondola' ? 'activa' : ''} onClick={() => setModo('gondola')}>
-              <b>En el local</b>
-              <small>precio en góndola</small>
+            <button role="radio" aria-checked={modo === 'gondola'} className={'opcion-super' + (modo === 'gondola' ? ' activa' : '')} onClick={() => setModo('gondola')}>
+              <IconoSuper />
+              <span>
+                <b>En el súper</b>
+                <small>precio en góndola</small>
+              </span>
             </button>
-            <button role="radio" aria-checked={modo === 'online'} className={modo === 'online' ? 'activa' : ''} onClick={() => setModo('online')}>
-              <b>Online</b>
-              <small>precio de la web</small>
+            <button role="radio" aria-checked={modo === 'online'} className={'opcion-online' + (modo === 'online' ? ' activa' : '')} onClick={() => setModo('online')}>
+              <IconoOnline />
+              <span>
+                <b>Online</b>
+                <small>precio de la web</small>
+              </span>
             </button>
           </div>
         </div>
@@ -274,7 +304,7 @@ export function App() {
             Buscar
           </button>
           <button className={pestana === 'lista' ? 'activa' : ''} onClick={() => setPestana('lista')}>
-            Mi lista{cantidadEnLista > 0 && <span className="globo">{cantidadEnLista}</span>}
+            Mi lista{cantidadEnLista > 0 && <span className="globo" key={cantidadEnLista}>{cantidadEnLista}</span>}
           </button>
         </nav>
       </header>
@@ -316,9 +346,26 @@ export function App() {
       )}
 
       {datos && vista === 'principal' && (
-        <main className="contenido" data-pestana={pestana}>
+        <main className={'contenido' + (consulta.trim() === '' && !categoria ? ' en-inicio' : '')} data-pestana={pestana}>
+          <Pasos
+            ubicacion={ubicacion}
+            modo={modo}
+            cantidadEnLista={cantidadEnLista}
+            onUbicacion={() => irA('ubicacion')}
+            onModo={() => {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              resaltar(selectorModo.current);
+            }}
+            onBuscar={() => {
+              setPestana('buscar');
+              cajaBusqueda.current?.focus();
+              resaltar(cajaBusqueda.current);
+            }}
+            onLista={irALista}
+          />
           <section className="buscador">
             <input
+              ref={cajaBusqueda}
               type="search"
               className="caja-busqueda"
               placeholder={
@@ -356,6 +403,9 @@ export function App() {
                 <div className="categorias">
                   {datos.categorias.map((c) => (
                     <button key={c.id} className={`categoria cat-${c.id}`} onClick={() => setCategoria(c.id)}>
+                      <span className="categoria-icono">
+                        <IconoCategoria id={c.id} />
+                      </span>
                       <span className="categoria-nombre">{c.nombre}</span>
                       <span className="categoria-cantidad">{(conteo[c.id] ?? 0).toLocaleString('es-AR')} productos</span>
                     </button>
@@ -443,9 +493,31 @@ export function App() {
               onCambiarCantidad={cambiarCantidad}
               onVaciar={() => setLista({})}
               onVerResumen={() => irA('resumen')}
+              onProbar={(q) => {
+                setPestana('buscar');
+                setConsulta(q);
+              }}
             />
           </aside>
         </main>
+      )}
+
+      {/* En el celular: barra fija abajo con la lista, para no perderla de vista */}
+      {datos && vista === 'principal' && pestana === 'buscar' && cantidadEnLista > 0 && (
+        <button className="barra-lista" onClick={irALista}>
+          <IconoBolsa tamano={30} />
+          <span className="barra-lista-texto">
+            <b key={cantidadEnLista} className="salto">
+              Mi lista: {cantidadEnLista} {cantidadEnLista === 1 ? 'producto' : 'productos'}
+            </b>
+            <small>
+              {ganadorLista
+                ? `Más barato en ${supers.get(ganadorLista.superId)?.nombre}: ${pesos(ganadorLista.total)}`
+                : 'Ver en qué súper te conviene'}
+            </small>
+          </span>
+          <span className="barra-lista-ir">Ver →</span>
+        </button>
       )}
 
       {datos && (

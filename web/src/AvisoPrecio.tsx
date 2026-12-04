@@ -82,7 +82,7 @@ export function AvisoPrecio({ producto, supers, modo, cerca, elegido, onCerrar, 
   return (
     <form className="aviso-form" onSubmit={enviar}>
       <p className="aviso-titulo">
-        <b>¿{modo === 'gondola' ? 'Fuiste al local' : 'Entraste a la web'} y no era así?</b> Avisanos.
+        <b>¿{modo === 'gondola' ? 'Fuiste al súper' : 'Entraste a la web'} y no era así?</b> Avisanos.
       </p>
       <label>
         Supermercado

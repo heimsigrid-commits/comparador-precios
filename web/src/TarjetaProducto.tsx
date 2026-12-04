@@ -1,5 +1,5 @@
 // Muestra un producto con su precio en cada supermercado, según cómo compra la persona
-// (en el local o online). El otro precio se muestra chico, para comparar.
+// (en el súper o online). El otro precio se muestra chico, para comparar.
 import { useState } from 'react';
 import type { Modo, Producto, Supermercado } from './tipos';
 import { gondolaCerca, kilometros, otroModo, pesos, precioSegun, preciosOrdenados, type Cercania } from './logica';
@@ -54,7 +54,7 @@ export function TarjetaProducto({
   const conPrecio = filas.filter((f) => f.precio !== null);
   const masBarato = conPrecio[0]?.precio ?? 0;
   const masCaro = conPrecio[conPrecio.length - 1]?.precio ?? 0;
-  const etiquetaOtro = otroModo(modo) === 'online' ? 'Online' : 'En el local';
+  const etiquetaOtro = otroModo(modo) === 'online' ? 'Online' : 'En el súper';
 
   return (
     <article className="tarjeta">
@@ -89,8 +89,10 @@ export function TarjetaProducto({
       </div>
 
       <p className="barras-titulo">
-        Precio <b>{modo === 'gondola' ? 'en el local' : 'online'}</b>
-        <span> · debajo, en gris: {etiquetaOtro.toLowerCase()}</span>
+        Precio <span className={'modo-tag ' + modo}>{modo === 'gondola' ? 'en el súper' : 'online'}</span>
+        <span>
+          {' '}· debajo, más chico: <span className={'modo-tag chico ' + otroModo(modo)}>{etiquetaOtro.toLowerCase()}</span>
+        </span>
       </p>
       {/* Gráfico de barras: el largo de cada barra es proporcional al precio */}
       <ul className="barras" aria-label="Precio en cada supermercado">
@@ -146,7 +148,7 @@ export function TarjetaProducto({
                       </small>
                     )}
                     {otro !== null && (
-                      <small className="otro-precio">
+                      <small className={'otro-precio ' + otroModo(modo)}>
                         {etiquetaOtro}: {pesos(otro)}
                       </small>
                     )}

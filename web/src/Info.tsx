@@ -29,14 +29,14 @@ export function Info({ datos, onVolver }: Props) {
       </p>
       <p className="nota-chica">Última actualización: {fecha(datos.generado, true)}</p>
 
-      <h3>Precio en el local (góndola)</h3>
+      <h3>Precio en el súper (góndola)</h3>
       <p>
         Sale de <b>Precios Claros</b>, el sistema del Gobierno nacional donde las grandes cadenas están obligadas a
         informar todos los días el precio de cada producto en cada una de sus sucursales. Es una fuente oficial y pública,
         y es lo más parecido que existe a "lo que dice el cartel de la góndola", sucursal por sucursal.
       </p>
       <p>
-        <b>Pero puede no coincidir con lo que encontrás en el local</b>, por ejemplo porque:
+        <b>Pero puede no coincidir con lo que encontrás en el súper</b>, por ejemplo porque:
       </p>
       <ul>
         <li>los datos son del día anterior y el precio cambió desde entonces;</li>
@@ -80,10 +80,10 @@ export function Info({ datos, onVolver }: Props) {
         </li>
         <li>
           "Más caro" siempre se compara contra el supermercado más barato para ese producto, en el modo que elegiste (en el
-          local u online).
+          súper u online).
         </li>
         <li>
-          Si elegís tu ubicación, en el local te mostramos el precio de la sucursal más cercana que tiene el producto. Las
+          Si elegís tu ubicación, en el súper te mostramos el precio de la sucursal más cercana que tiene el producto. Las
           distancias son en línea recta, no por calles.
         </li>
       </ul>

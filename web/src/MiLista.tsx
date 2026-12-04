@@ -2,6 +2,9 @@
 import type { Datos, Lista, Modo, Producto, Supermercado } from './tipos';
 import { calcularLista, kilometros, NOMBRE_MODO, pesos, type Cercania } from './logica';
 import { Logo } from './Logo';
+import { IconoBolsa } from './Iconos';
+
+const SUGERIDOS = ['yerba', 'leche', 'fideos', 'aceite', 'café', 'papel higiénico'];
 
 interface Props {
   datos: Datos;
@@ -15,6 +18,7 @@ interface Props {
   onCambiarCantidad: (ean: string, cantidad: number) => void;
   onVaciar: () => void;
   onVerResumen: () => void;
+  onProbar: (consulta: string) => void;
 }
 
 export function MiLista({
@@ -29,15 +33,36 @@ export function MiLista({
   onCambiarCantidad,
   onVaciar,
   onVerResumen,
+  onProbar,
 }: Props) {
   const eans = Object.keys(lista).filter((e) => productosPorEan.has(e));
 
   if (eans.length === 0) {
     return (
       <section className="lista vacia">
-        <h2>Mi lista</h2>
-        <p>Todavía no agregaste productos. Buscá algo y tocá <b>“Agregar a mi lista”</b>.</p>
-        <p>Acá vas a ver en qué supermercado te sale más barato el total.</p>
+        <div className="lista-cabecera">
+          <h2 className="lista-titulo">
+            <IconoBolsa /> Mi lista
+          </h2>
+        </div>
+        <p className="lista-promesa">
+          Armá tu lista y te decimos <b>en qué supermercado te sale más barato todo junto</b>.
+        </p>
+        <ol className="lista-como">
+          <li>Buscá un producto</li>
+          <li>
+            Tocá <b>+ Agregar a mi lista</b>
+          </li>
+          <li>Acá ves el total en cada súper y cuánto ahorrás</li>
+        </ol>
+        <p className="nota-chica">Probá con:</p>
+        <div className="marcas">
+          {SUGERIDOS.map((q) => (
+            <button key={q} className="chip" onClick={() => onProbar(q)}>
+              {q}
+            </button>
+          ))}
+        </div>
       </section>
     );
   }
@@ -53,7 +78,9 @@ export function MiLista({
   return (
     <section className="lista">
       <div className="lista-cabecera">
-        <h2>Mi lista ({eans.length})</h2>
+        <h2 className="lista-titulo">
+          <IconoBolsa /> Mi lista <span key={eans.length} className="lista-cuenta salto">{eans.length}</span>
+        </h2>
         <button className="enlace" onClick={onVaciar}>
           Vaciar
         </button>

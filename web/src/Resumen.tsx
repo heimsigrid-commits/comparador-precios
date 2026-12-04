@@ -1,5 +1,5 @@
 // Resultado total de la lista: cuánto costaría la compra completa en cada supermercado,
-// en dos gráficos de barras verticales (en el local y online), y el detalle producto por producto.
+// en dos gráficos de barras verticales (en el súper y online), y el detalle producto por producto.
 import type { Datos, Lista, Modo, Producto, Supermercado } from './tipos';
 import { calcularLista, kilometros, otroModo, pesos, precioSegun, type Cercania, type ResultadoLista } from './logica';
 import { Logo } from './Logo';
@@ -9,7 +9,7 @@ const miles = (n: number) =>
   n >= 1000 ? `$${(n / 1000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} mil` : `$${Math.round(n)}`;
 
 const TITULO_MODO: Record<Modo, string> = {
-  gondola: 'Si comprás en el local (precio de góndola)',
+  gondola: 'Si comprás en el súper (precio de góndola)',
   online: 'Si comprás online',
 };
 
@@ -46,7 +46,7 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
       <h2 className="resumen-titulo">
         {ganador ? (
           <>
-            {modo === 'gondola' ? 'En el local' : 'Online'}, tu compra sale más barata en{' '}
+            {modo === 'gondola' ? 'En el súper' : 'Online'}, tu compra sale más barata en{' '}
             {supers.get(ganador.superId)?.nombre}: {pesos(ganador.total)}
           </>
         ) : (
@@ -66,7 +66,7 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
         {ganadorOtro && (
           <>
             {' '}
-            {modo === 'gondola' ? 'Online' : 'En el local'}, el más barato sería{' '}
+            {modo === 'gondola' ? 'Online' : 'En el súper'}, el más barato sería{' '}
             {supers.get(ganadorOtro.superId)?.nombre} con {pesos(ganadorOtro.total)}.
           </>
         )}{' '}
@@ -80,7 +80,7 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
       ))}
 
       {/* Detalle: precio de cada producto en cada súper, en el modo elegido */}
-      <h3>Detalle por producto ({modo === 'gondola' ? 'en el local' : 'online'})</h3>
+      <h3>Detalle por producto ({modo === 'gondola' ? 'en el súper' : 'online'})</h3>
       <div className="tabla-contenedor">
         <table className="tabla">
           <thead>
@@ -163,7 +163,7 @@ function Grafico({
       {columnas.length === 0 ? (
         <p className="nota">No hay precios {modo === 'gondola' ? 'de góndola' : 'online'} para tus productos.</p>
       ) : (
-        <div className="columnas" role="img" aria-label={`Total de la compra ${modo === 'gondola' ? 'en el local' : 'online'} en cada supermercado`}>
+        <div className="columnas" role="img" aria-label={`Total de la compra ${modo === 'gondola' ? 'en el súper' : 'online'} en cada supermercado`}>
           {columnas.map((t) => {
             const s = supers.get(t.superId)!;
             const incompleto = t.faltan.length > 0;
