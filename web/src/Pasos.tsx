@@ -1,4 +1,4 @@
-// Guía de 4 pasos: ubicación → súper u online → productos → mi lista.
+// Guía de 4 pasos: ubicación → súper u online → productos → tu bolsi.
 // En pantallas anchas va en la columna izquierda; en el celular, arriba de las categorías.
 import type { Modo, Ubicacion } from './tipos';
 import { IconoOnline, IconoSuper } from './Iconos';
@@ -34,13 +34,13 @@ export function Pasos({ ubicacion, modo, cantidadEnLista, onUbicacion, onModo, o
     },
     {
       titulo: 'Elegí los productos',
-      detalle: cantidadEnLista > 0 ? `${cantidadEnLista} en tu lista` : 'Buscalos y tocá “Agregar”',
+      detalle: cantidadEnLista > 0 ? `${cantidadEnLista} en tu bolsi` : 'Buscalos y tocá “Agregar”',
       hecho: cantidadEnLista > 0,
       accion: onBuscar,
     },
     {
       titulo: 'Mirá dónde te conviene',
-      detalle: cantidadEnLista > 0 ? 'Ver mi lista' : 'Te decimos qué súper sale más barato',
+      detalle: cantidadEnLista > 0 ? 'Ver tu bolsi' : 'Te decimos qué súper sale más barato',
       hecho: false,
       accion: onLista,
     },

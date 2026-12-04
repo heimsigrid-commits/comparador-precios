@@ -48,7 +48,7 @@ export function Cuenta({ sesion, estadoGuardado, onCerrar }: Props) {
           Ingresaste como <b>{sesion.user.email}</b>.
         </p>
         <p className="detalle">
-          Tu lista, tu ubicación y cómo comprás se guardan en tu cuenta: los vas a ver en cualquier celular o compu donde
+          Tu bolsi, tu ubicación y cómo comprás se guardan en tu cuenta: los vas a ver en cualquier celular o compu donde
           ingreses.
           {estadoGuardado === 'guardando' && ' Guardando…'}
           {estadoGuardado === 'guardado' && ' Todo guardado.'}
@@ -73,7 +73,7 @@ export function Cuenta({ sesion, estadoGuardado, onCerrar }: Props) {
       </button>
       <h2>{accion === 'ingresar' ? 'Ingresá a tu cuenta' : 'Creá tu cuenta'}</h2>
       <p className="detalle">
-        Es gratis. Con una cuenta tu lista y tu ubicación quedan guardadas y las ves en todos tus dispositivos. Sin cuenta
+        Es gratis. Con una cuenta tu bolsi y tu ubicación quedan guardadas y las ves en todos tus dispositivos. Sin cuenta
         podés usar todo igual: se guarda solo en este dispositivo.
       </p>
 
@@ -127,7 +127,7 @@ export function Cuenta({ sesion, estadoGuardado, onCerrar }: Props) {
         </button>
       </form>
       {accion === 'registrarse' && (
-        <p className="nota">Tu lista y tu ubicación de este dispositivo se suman a tu cuenta nueva.</p>
+        <p className="nota">Tu bolsi y tu ubicación de este dispositivo se suman a tu cuenta nueva.</p>
       )}
     </section>
   );

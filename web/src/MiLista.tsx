@@ -1,4 +1,4 @@
-// Mi lista de compras: cuánto sale en cada supermercado y dónde conviene.
+// Tu bolsi (la lista de compras): cuánto sale en cada supermercado y dónde conviene.
 import type { Datos, Lista, Modo, Producto, Supermercado } from './tipos';
 import { calcularLista, kilometros, NOMBRE_MODO, pesos, type Cercania } from './logica';
 import { Logo } from './Logo';
@@ -42,16 +42,16 @@ export function MiLista({
       <section className="lista vacia">
         <div className="lista-cabecera">
           <h2 className="lista-titulo">
-            <IconoBolsa /> Mi lista
+            <IconoBolsa /> Tu bolsi
           </h2>
         </div>
         <p className="lista-promesa">
-          Armá tu lista y te decimos <b>en qué supermercado te sale más barato todo junto</b>.
+          Llená tu bolsi y te decimos <b>en qué supermercado te sale más barato todo junto</b>.
         </p>
         <ol className="lista-como">
           <li>Buscá un producto</li>
           <li>
-            Tocá <b>+ Agregar a mi lista</b>
+            Tocá <b>+ Agregar a tu bolsi</b>
           </li>
           <li>Acá ves el total en cada súper y cuánto ahorrás</li>
         </ol>
@@ -79,7 +79,7 @@ export function MiLista({
     <section className="lista">
       <div className="lista-cabecera">
         <h2 className="lista-titulo">
-          <IconoBolsa /> Mi lista <span key={eans.length} className="lista-cuenta salto">{eans.length}</span>
+          <IconoBolsa /> Tu bolsi <span key={eans.length} className="lista-cuenta salto">{eans.length}</span>
         </h2>
         <button className="enlace" onClick={onVaciar}>
           Vaciar
@@ -103,7 +103,7 @@ export function MiLista({
               más barato.
             </p>
           )}
-          {ganador === totalElegido && <p>¡Es el más barato para tu lista!</p>}
+          {ganador === totalElegido && <p>¡Es el más barato para tu bolsi!</p>}
           <button className="enlace" onClick={() => onElegir(null)}>
             Ver la recomendación
           </button>
@@ -128,7 +128,7 @@ export function MiLista({
       ) : (
         <div className="recomendacion aviso">
           <p>
-            Ningún supermercado tiene precio {NOMBRE_MODO[modo]} de todos los productos de tu lista. Mirá abajo
+            Ningún supermercado tiene precio {NOMBRE_MODO[modo]} de todos los productos de tu bolsi. Mirá abajo
             cuál tiene más, o probá el otro modo de compra.
           </p>
         </div>

@@ -304,7 +304,7 @@ export function App() {
             Buscar
           </button>
           <button className={pestana === 'lista' ? 'activa' : ''} onClick={() => setPestana('lista')}>
-            Mi lista{cantidadEnLista > 0 && <span className="globo" key={cantidadEnLista}>{cantidadEnLista}</span>}
+            Tu bolsi{cantidadEnLista > 0 && <span className="globo" key={cantidadEnLista}>{cantidadEnLista}</span>}
           </button>
         </nav>
       </header>
@@ -508,7 +508,7 @@ export function App() {
           <IconoBolsa tamano={30} />
           <span className="barra-lista-texto">
             <b key={cantidadEnLista} className="salto">
-              Mi lista: {cantidadEnLista} {cantidadEnLista === 1 ? 'producto' : 'productos'}
+              Tu bolsi: {cantidadEnLista} {cantidadEnLista === 1 ? 'producto' : 'productos'}
             </b>
             <small>
               {ganadorLista

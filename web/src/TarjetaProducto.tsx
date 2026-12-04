@@ -226,14 +226,14 @@ export function TarjetaProducto({
         )}
         {cantidad === 0 ? (
           <button className="boton" onClick={() => onCambiarCantidad(producto.ean, 1)}>
-            + Agregar a mi lista
+            + Agregar a tu bolsi
           </button>
         ) : (
-          <div className="contador" aria-label="Cantidad en mi lista">
+          <div className="contador" aria-label="Cantidad en tu bolsi">
             <button onClick={() => onCambiarCantidad(producto.ean, cantidad - 1)} aria-label="Quitar uno">
               −
             </button>
-            <span>{cantidad} en mi lista</span>
+            <span>{cantidad} en tu bolsi</span>
             <button onClick={() => onCambiarCantidad(producto.ean, cantidad + 1)} aria-label="Agregar uno">
               +
             </button>

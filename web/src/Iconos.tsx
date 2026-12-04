@@ -103,7 +103,7 @@ export function IconoOnline({ tamano = 22 }: { tamano?: number }) {
   );
 }
 
-// Bolsa de compras (para "Mi lista")
+// Bolsa de compras (para "Tu bolsi")
 export function IconoBolsa({ tamano = 28 }: { tamano?: number }) {
   return (
     <Icono tamano={tamano}>
