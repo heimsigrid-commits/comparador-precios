@@ -10,6 +10,8 @@ Web y app (conectadas a la misma base de datos) para comparar precios de superme
 5. Extras: chatbot, alertas, más ciudades
 
 ## Pendientes
+- Modo "Estoy comprando": en el súper, la bolsi se vuelve un checklist para ir tildando y ver lo gastado.
+- Ampliar a CABA + Conurbano (después el resto de la Provincia): ~2.100 sucursales en Precios Claros; dividir los datos por zona para que cada visita descargue solo la suya; revisar si los precios online cambian por zona. Sigue siendo gratis mientras sea sin fines de lucro y no supere ~70.000 visitas nuevas por mes (después: Vercel Pro, US$ 20/mes; y un servicio de mapas en lugar de OpenStreetMap).
 - Dominio propio y mail oficial (con eso: mails propios, "olvidé mi contraseña", volver a pedir confirmación de mail y que cada sugerencia o aviso nuevo llegue por mail, por ejemplo con Resend).
 - Nini y Vital (publican revistas en imagen; buscar otra fuente).
 - Mercado Libre como opción "online" aparte (varios vendedores, packs y envío por zona; requiere registrar la app).
