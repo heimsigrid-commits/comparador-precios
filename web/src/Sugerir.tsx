@@ -49,7 +49,7 @@ export function Sugerir({ onVolver }: Props) {
 
   return (
     <section className="cuenta sugerir">
-      <button className="enlace volver" onClick={onVolver}>
+      <button className="volver" onClick={onVolver}>
         ← Volver
       </button>
       {estado === 'listo' ? (
@@ -66,9 +66,26 @@ export function Sugerir({ onVolver }: Props) {
       ) : (
         <>
           <h2>¿Falta tu supermercado?</h2>
-          <p className="detalle">
-            Contanos qué supermercado o almacén te gustaría comparar, o cualquier error o idea. Lo leemos todo.
-          </p>
+          <p className="detalle">Contanos qué supermercado te gustaría comparar, o cualquier error o idea.</p>
+          <div className="criterio">
+            <p>
+              <b>¿Qué supermercados podemos sumar?</b> Solo los que <b>publican sus precios</b>, porque los juntamos
+              automáticamente todos los días:
+            </p>
+            <ul>
+              <li>los que tienen <b>tienda online con precios</b> (para el precio online), o</li>
+              <li>
+                los que informan a <b>Precios Claros</b>, el sistema oficial de precios de góndola (lo hacen las cadenas
+                grandes).
+              </li>
+            </ul>
+            <p>
+              Los almacenes, autoservicios y supermercados chinos de barrio en general no publican sus precios en ningún
+              lado, así que por ahora <b>no los podemos comparar</b>, aunque nos encantaría. Si conocés uno que sí tenga
+              precios en su web, contanos cuál.
+            </p>
+          </div>
+          <p className="detalle">Lo leemos todo.</p>
           <form className="cuenta-formulario" onSubmit={enviar}>
             <div className="marcas" role="radiogroup" aria-label="Tipo de mensaje">
               {TIPOS.map((t) => (

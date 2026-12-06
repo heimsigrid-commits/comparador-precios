@@ -175,7 +175,7 @@ export default function Ubicacion({ datos, supers, ubicacion, onElegir, onCerrar
 
   return (
     <section className="ubicacion">
-      <button className="enlace volver" onClick={onCerrar}>
+      <button className="volver" onClick={onCerrar}>
         ← Volver
       </button>
       <h2>¿Dónde vas a hacer las compras?</h2>

@@ -175,18 +175,62 @@ export const NOMBRE_MODO: Record<Modo, string> = { gondola: 'en el súper', onli
 // --- Filtros del buscador ---
 
 // Marcas de una lista de productos, de la más frecuente a la menos (agrupando "PLAYADITO" y "Playadito")
-export function marcasDe(productos: Producto[]): { clave: string; nombre: string; cantidad: number }[] {
-  const marcas = new Map<string, { clave: string; nombre: string; cantidad: number }>();
+// Clave para agrupar marcas: sin mayúsculas ni acentos, y uniendo nombres distintos de la misma marca
+const SIN_MARCA = new Set(['a designar', 'generico', 'generica', 'sin marca', 'varios', '']);
+const ALIAS_MARCA: Record<string, string> = {
+  'coke/cocacola': 'coca cola',
+  'coca-cola': 'coca cola',
+  'seven up': '7up',
+  '7 up': '7up',
+};
+export const CLAVE_SIN_MARCA = 'sin-marca';
+export function claveMarca(marca: string): string {
+  const c = normalizar(marca.trim()).replace(/\s+/g, ' ');
+  if (SIN_MARCA.has(c)) return CLAVE_SIN_MARCA;
+  return ALIAS_MARCA[c] ?? c;
+}
+
+// "LA SERENISIMA" -> "La Serenisima" (las marcas en mayúsculas cuestan más de leer)
+function nombreLindo(m: string): string {
+  if (m !== m.toUpperCase() || !/[A-Z]{3}/.test(m)) return m;
+  return m.toLowerCase().replace(/(^|[\s(\-/.])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+}
+
+export interface Marca {
+  clave: string;
+  nombre: string;
+  cantidad: number;
+}
+
+// Marcas de una lista de productos, en orden alfabético (A a Z). "Sin marca informada" va al final.
+export function marcasDe(productos: Producto[]): Marca[] {
+  const marcas = new Map<string, Marca>();
   for (const p of productos) {
-    const clave = normalizar(p.marca.trim());
-    if (!clave) continue;
-    const m = marcas.get(clave) ?? { clave, nombre: p.marca.trim(), cantidad: 0 };
+    const clave = claveMarca(p.marca ?? '');
+    const nombre = clave === CLAVE_SIN_MARCA ? 'Sin marca informada' : nombreLindo(p.marca.trim());
+    const m = marcas.get(clave) ?? { clave, nombre, cantidad: 0 };
     // Preferimos el nombre que no está todo en mayúsculas
-    if (m.nombre === m.nombre.toUpperCase() && p.marca !== p.marca.toUpperCase()) m.nombre = p.marca.trim();
+    if (clave !== CLAVE_SIN_MARCA && m.nombre === m.nombre.toUpperCase() && nombre !== nombre.toUpperCase()) m.nombre = nombre;
     m.cantidad++;
     marcas.set(clave, m);
   }
-  return [...marcas.values()].sort((a, b) => b.cantidad - a.cantidad || a.nombre.localeCompare(b.nombre));
+  return [...marcas.values()].sort(
+    (a, b) =>
+      Number(a.clave === CLAVE_SIN_MARCA) - Number(b.clave === CLAVE_SIN_MARCA) ||
+      a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base', numeric: true }),
+  );
+}
+
+// Las marcas con más productos (las que más se ven en los súper), igual en orden alfabético
+export function marcasFrecuentes(marcas: Marca[], cuantas = 12): Marca[] {
+  const top = new Set(
+    [...marcas]
+      .filter((m) => m.clave !== CLAVE_SIN_MARCA)
+      .sort((a, b) => b.cantidad - a.cantidad)
+      .slice(0, cuantas)
+      .map((m) => m.clave),
+  );
+  return marcas.filter((m) => top.has(m.clave));
 }
 
 // Precio más bajo de un producto entre todos los súper (en el modo elegido)

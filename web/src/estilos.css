@@ -264,6 +264,8 @@ a.super:hover { text-decoration: underline; }
 .columna-pista { height: clamp(180px, 34vw, 300px); width: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .columna-barra { width: min(100%, 72px); border-radius: 8px 8px 0 0; background: color-mix(in srgb, var(--suave) 35%, transparent); }
 .columna.mejor .columna-barra { background: var(--resaltador); }
+.grafico.modo-gondola .columna.mejor .columna-barra { background: var(--super); }
+.grafico.modo-online .columna.mejor .columna-barra { background: var(--online); }
 .columna.mejor .columna-valor b { font-size: clamp(13px, 1.9vw, 18px); }
 .columna.incompleta .columna-barra {
   background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--suave) 22%, transparent) 0 6px, transparent 6px 11px);
@@ -287,7 +289,7 @@ a.super:hover { text-decoration: underline; }
 .tabla th, .tabla td { padding: 8px 6px; border-bottom: 1px solid var(--borde); text-align: right; white-space: nowrap; }
 .tabla th { vertical-align: bottom; }
 .tabla th:first-child, .tabla td:first-child { text-align: left; white-space: normal; min-width: 160px; }
-.tabla td.barato { background: color-mix(in srgb, var(--resaltador) 45%, transparent); font-weight: 700; color: var(--texto); }
+.tabla td.barato { background: color-mix(in srgb, var(--modo) 30%, transparent); font-weight: 700; color: var(--texto); }
 .tabla tfoot td { font-weight: 700; border-bottom: 0; }
 .tabla-producto small { color: var(--suave); }
 
@@ -589,3 +591,35 @@ a.super:hover { text-decoration: underline; }
   .pasos li:not(.actual) .paso-texto small { display: none; }
   .paso-texto b { font-size: 13px; }
 }
+
+/* Botón Volver: bien visible */
+.volver {
+  justify-self: start; align-self: flex-start;
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 2px solid var(--super); background: var(--super-suave); color: var(--texto);
+  font-weight: 700; font-size: 15px; padding: 7px 16px 7px 12px; border-radius: 999px; margin-bottom: 8px;
+}
+.volver:hover { background: var(--super); color: var(--super-letra); }
+
+/* Filtro de marcas */
+.filtro-marcas { display: grid; gap: 8px; margin-bottom: 12px; }
+.filtro-marcas .nota-chica { margin: 0; }
+.marcas-vistas { display: inline-flex; justify-self: start; flex-wrap: wrap; background: var(--superficie); border: 1px solid var(--borde); border-radius: 999px; padding: 3px; }
+.marcas-vistas button { border: 0; background: none; padding: 6px 14px; border-radius: 999px; font-weight: 600; color: var(--suave); }
+.marcas-vistas button.activa { background: var(--super); color: var(--super-letra); }
+.caja-marca { margin: 0; padding: 8px 12px; font-size: 14px; }
+.marcas-letras { display: grid; gap: 6px; max-height: 360px; overflow-y: auto; padding-right: 4px; }
+.marcas-letra { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; align-items: start; }
+.marcas-letra .letra { font-family: var(--letra-marca); font-weight: 600; color: var(--acento-letra); padding-top: 4px; text-align: center; }
+.marcas-letra .marcas { margin: 0; }
+
+/* ¿Falta tu supermercado? */
+.falta-super { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  border: 1px dashed var(--borde); background: var(--superficie); border-radius: 12px; padding: 10px 14px; margin-top: 4px; color: var(--texto); }
+.falta-super b { text-decoration: underline; }
+.falta-super small { color: var(--suave); font-size: 13px; }
+.falta-super:hover { border-color: var(--acento); }
+.criterio { background: var(--aviso); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+.criterio p { margin: 0 0 6px; }
+.criterio ul { margin: 0 0 6px; padding-left: 20px; }
+.criterio p:last-child { margin-bottom: 0; }

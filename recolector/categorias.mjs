@@ -14,7 +14,7 @@ export const CATEGORIAS = [
 
 // El orden importa: se prueba de arriba hacia abajo y gana la primera que coincide.
 const REGLAS = [
-  ['bebidas', /bebida|gaseosa|aguas?\b|jugo|cerveza|vino|aperitivo|licor|espumante/],
+  ['bebidas', /bebida|gaseosa|aguas?\b|jugo|cerveza|vino|aperitivo|licor|espumante|fernet|whisky|vodka|sidra|bebidas blancas/],
   ['limpieza', /limpieza|papel|ropa|lavado|detergente|lavandina|insecticida/],
   ['perfumeria', /perfumeria|capilar|cabello|pelo|oral|dental|bucal|desodorante|higiene|bebe|panal|piel|facial|corporal|belleza/],
   ['desayuno', /desayuno|merienda|infusion|yerba|cafe|\bte\b|galletit|cereal|mermelad|endulz|azucar|golosina/],

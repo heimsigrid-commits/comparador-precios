@@ -40,7 +40,7 @@ export function Cuenta({ sesion, estadoGuardado, onCerrar }: Props) {
   if (sesion) {
     return (
       <section className="cuenta">
-        <button className="enlace volver" onClick={onCerrar}>
+        <button className="volver" onClick={onCerrar}>
           ← Volver
         </button>
         <h2>Mi cuenta</h2>
@@ -68,7 +68,7 @@ export function Cuenta({ sesion, estadoGuardado, onCerrar }: Props) {
 
   return (
     <section className="cuenta">
-      <button className="enlace volver" onClick={onCerrar}>
+      <button className="volver" onClick={onCerrar}>
         ← Volver
       </button>
       <h2>{accion === 'ingresar' ? 'Ingresá a tu cuenta' : 'Creá tu cuenta'}</h2>

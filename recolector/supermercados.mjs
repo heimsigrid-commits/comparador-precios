@@ -40,4 +40,11 @@ export const BUSQUEDAS = [
   'papel higienico', 'rollo de cocina', 'detergente', 'lavandina', 'jabon en polvo',
   'suavizante', 'limpiador', 'shampoo', 'acondicionador', 'jabon de tocador',
   'pasta dental', 'desodorante', 'pañales',
+  // Sumados en diciembre 2026
+  'aperitivo', 'fernet', 'vermouth', 'licor', 'whisky', 'vodka', 'gin', 'sidra', 'espumante', 'agua saborizada',
+  'huevos', 'leche en polvo', 'cacao', 'chocolate', 'alfajor', 'avena', 'garbanzos', 'choclo', 'mostaza',
+  'aceitunas', 'pan rallado', 'papas fritas', 'gelatina', 'flan',
+  'jabon liquido', 'esponja', 'bolsas de residuos', 'insecticida', 'desinfectante',
+  'toallitas femeninas', 'protector solar', 'afeitadora', 'cepillo de dientes', 'algodon',
+  'alimento para perros', 'alimento para gatos',
 ];

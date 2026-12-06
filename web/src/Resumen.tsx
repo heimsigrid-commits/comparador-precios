@@ -39,7 +39,7 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
 
   return (
     <section className="resumen">
-      <button className="enlace volver" onClick={onVolver}>
+      <button className="volver" onClick={onVolver}>
         ← Volver a buscar
       </button>
 
@@ -158,7 +158,7 @@ function Grafico({
   const supersCombinacion = new Set(resultado.mejorCombinacion.compras.map((c) => c.superId)).size;
 
   return (
-    <div className={'grafico' + (destacado ? ' destacado' : '')}>
+    <div className={'grafico modo-' + modo + (destacado ? ' destacado' : '')}>
       <h3>{TITULO_MODO[modo]}</h3>
       {columnas.length === 0 ? (
         <p className="nota">No hay precios {modo === 'gondola' ? 'de góndola' : 'online'} para tus productos.</p>

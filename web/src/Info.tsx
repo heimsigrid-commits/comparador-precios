@@ -12,7 +12,7 @@ const fecha = (iso: string, conHora = false) =>
 export function Info({ datos, onVolver }: Props) {
   return (
     <section className="info">
-      <button className="enlace volver" onClick={onVolver}>
+      <button className="volver" onClick={onVolver}>
         ← Volver
       </button>
       <h2>¿De dónde salen los precios?</h2>
@@ -71,6 +71,13 @@ export function Info({ datos, onVolver }: Props) {
           <b>Jumbo</b> no tiene sucursal en La Plata: solo mostramos su precio online.
         </li>
       </ul>
+
+      <h3>¿Qué supermercados aparecen?</h3>
+      <p>
+        Solo podemos comparar los supermercados que publican sus precios: los que tienen tienda online con precios, o los
+        que informan a Precios Claros. Los almacenes y supermercados de barrio en general no publican sus precios, así que
+        por ahora no aparecen.
+      </p>
 
       <h3>Cómo comparamos</h3>
       <ul>

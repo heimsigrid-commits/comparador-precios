@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import type { Datos, Lista, Modo, Ubicacion as TUbicacion } from './tipos';
-import { buscar, calcularCercania, calcularLista, indexar, marcasDe, normalizar, pesos, precioMinimo } from './logica';
+import { buscar, calcularCercania, calcularLista, claveMarca, indexar, marcasDe, pesos, precioMinimo } from './logica';
+import { FiltroMarcas } from './FiltroMarcas';
 import { TarjetaProducto } from './TarjetaProducto';
 import { MiLista } from './MiLista';
 import { Resumen } from './Resumen';
@@ -67,7 +68,6 @@ export function App() {
   const [vista, setVista] = useState<Vista>('principal');
   const [marca, setMarca] = useState<string | null>(null);
   const [orden, setOrden] = useState<Orden>('comparados');
-  const [verTodasMarcas, setVerTodasMarcas] = useState(false);
   // Avisos de la gente ("el precio era otro") de los últimos 30 días
   const [avisos, setAvisos] = useState<Map<string, ResumenAviso[]> | null>(null);
   const cargarAvisos = () =>
@@ -187,7 +187,7 @@ export function App() {
   const coincidencias = useMemo(() => buscar(indice, consulta, categoria, 100_000), [indice, consulta, categoria]);
   const marcas = useMemo(() => marcasDe(coincidencias), [coincidencias]);
   const resultadosTodos = useMemo(() => {
-    let r = marca ? coincidencias.filter((p) => normalizar(p.marca.trim()) === marca) : coincidencias;
+    let r = marca ? coincidencias.filter((p) => claveMarca(p.marca ?? '') === marca) : coincidencias;
     if (orden === 'precio') {
       r = r
         .map((p) => ({ p, precio: precioMinimo(p, modo, cerca) }))
@@ -202,7 +202,6 @@ export function App() {
   useEffect(() => {
     setLimite(40);
     setMarca(null);
-    setVerTodasMarcas(false);
   }, [consulta, categoria]);
   useEffect(() => setLimite(40), [marca, orden]);
 
@@ -413,11 +412,12 @@ export function App() {
                 </div>
                 <p className="detalle">
                   {datos.productos.length.toLocaleString('es-AR')} productos de {datos.supermercados.length}{' '}
-                  supermercados: {datos.supermercados.map((s) => s.nombre).join(', ')}.{' '}
-                  <button className="enlace" onClick={() => irA('sugerir')}>
-                    ¿Falta tu supermercado?
-                  </button>
+                  supermercados: {datos.supermercados.map((s) => s.nombre).join(', ')}.
                 </p>
+                <button className="falta-super" onClick={() => irA('sugerir')}>
+                  <b>¿Falta tu supermercado?</b>
+                  <small>(Contanos qué súper te gustaría comparar, o cualquier error o idea)</small>
+                </button>
               </div>
             ) : resultados.length === 0 ? (
               <p className="mensaje">No encontramos “{consulta}”. Probá con otra palabra.</p>
@@ -437,25 +437,7 @@ export function App() {
                   </label>
                 </div>
                 {marcas.length > 1 && (
-                  <div className="marcas" role="group" aria-label="Filtrar por marca">
-                    <button className={'chip' + (marca === null ? ' activa' : '')} onClick={() => setMarca(null)}>
-                      Todas las marcas
-                    </button>
-                    {(verTodasMarcas ? marcas : marcas.slice(0, 10)).map((m) => (
-                      <button
-                        key={m.clave}
-                        className={'chip' + (marca === m.clave ? ' activa' : '')}
-                        onClick={() => setMarca(marca === m.clave ? null : m.clave)}
-                      >
-                        {m.nombre} <small>{m.cantidad}</small>
-                      </button>
-                    ))}
-                    {marcas.length > 10 && (
-                      <button className="enlace" onClick={() => setVerTodasMarcas((v) => !v)}>
-                        {verTodasMarcas ? 'Ver menos marcas' : `Ver las ${marcas.length} marcas`}
-                      </button>
-                    )}
-                  </div>
+                  <FiltroMarcas key={consulta + '|' + (categoria ?? '')} marcas={marcas} marca={marca} onElegir={setMarca} />
                 )}
                 {resultados.map((p) => (
                   <TarjetaProducto
