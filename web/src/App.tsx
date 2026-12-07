@@ -11,6 +11,7 @@ import { Info } from './Info';
 import { Marca } from './Marca';
 import { Sugerir } from './Sugerir';
 import { Pasos } from './Pasos';
+import { EstoyComprando } from './EstoyComprando';
 import { IconoCategoria, IconoOnline, IconoSuper, IconoBolsa } from './Iconos';
 import { guardarPreferencias, leerPreferencias, leerResumenAvisos, supabase, type ResumenAviso } from './supabase';
 // El mapa se carga recién cuando se abre (así la página inicial es más liviana)
@@ -54,7 +55,7 @@ function combinarListas(a: Lista, b: Lista): Lista {
   return r;
 }
 
-type Vista = 'principal' | 'resumen' | 'ubicacion' | 'cuenta' | 'info' | 'sugerir';
+type Vista = 'principal' | 'resumen' | 'ubicacion' | 'cuenta' | 'info' | 'sugerir' | 'comprando';
 type Orden = 'comparados' | 'precio';
 
 export function App() {
@@ -248,7 +249,7 @@ export function App() {
   };
 
   return (
-    <div className="app" data-modo={modo}>
+    <div className="app" data-modo={modo} data-vista={vista}>
       <header className="cabecera">
         <Marca />
         <button className={'cuenta-boton' + (sesion ? ' con-sesion' : '')} onClick={() => irA('cuenta')} hidden={vista === 'cuenta'}>
@@ -340,6 +341,21 @@ export function App() {
           productosPorEan={productosPorEan}
           supers={supers}
           lista={lista}
+          onVolver={() => irA('principal')}
+        />
+      )}
+
+      {datos && vista === 'comprando' && (
+        <EstoyComprando
+          datos={datos}
+          modo={modo}
+          cerca={cerca}
+          elegido={elegido}
+          supers={supers}
+          productosPorEan={productosPorEan}
+          lista={lista}
+          onVaciar={() => setLista({})}
+          onAvisoEnviado={cargarAvisos}
           onVolver={() => irA('principal')}
         />
       )}
@@ -475,6 +491,7 @@ export function App() {
               onCambiarCantidad={cambiarCantidad}
               onVaciar={() => setLista({})}
               onVerResumen={() => irA('resumen')}
+              onComprar={() => irA('comprando')}
               onProbar={(q) => {
                 setPestana('buscar');
                 setConsulta(q);

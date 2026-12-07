@@ -2,7 +2,7 @@
 import type { Datos, Lista, Modo, Producto, Supermercado } from './tipos';
 import { calcularLista, kilometros, NOMBRE_MODO, pesos, type Cercania } from './logica';
 import { Logo } from './Logo';
-import { IconoBolsa } from './Iconos';
+import { IconoBolsa, IconoSuper } from './Iconos';
 
 const SUGERIDOS = ['yerba', 'leche', 'fideos', 'aceite', 'café', 'papel higiénico'];
 
@@ -19,6 +19,7 @@ interface Props {
   onVaciar: () => void;
   onVerResumen: () => void;
   onProbar: (consulta: string) => void;
+  onComprar: () => void;
 }
 
 export function MiLista({
@@ -34,6 +35,7 @@ export function MiLista({
   onVaciar,
   onVerResumen,
   onProbar,
+  onComprar,
 }: Props) {
   const eans = Object.keys(lista).filter((e) => productosPorEan.has(e));
 
@@ -134,9 +136,15 @@ export function MiLista({
         </div>
       )}
 
-      <button className="boton principal" onClick={onVerResumen}>
-        Ver resultado total
-      </button>
+      <div className="lista-acciones">
+        <button className="boton principal" onClick={onVerResumen}>
+          Ver resultado total
+        </button>
+        <button className="boton comprar" onClick={onComprar}>
+          <IconoSuper tamano={20} /> Estoy comprando
+          <small>{modo === 'gondola' ? 'tildá lo que vas metiendo en el changuito' : 'tildá lo que vas sumando al carrito'}</small>
+        </button>
+      </div>
 
       <h3>Total por supermercado ({NOMBRE_MODO[modo]})</h3>
       <p className="nota-chica">¿Preferís otro? Tocá un supermercado para elegirlo.</p>
