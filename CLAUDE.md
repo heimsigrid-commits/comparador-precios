@@ -30,9 +30,27 @@ Ya están como variables en `web/src/estilos.css` (modo claro y oscuro). Usar la
 | Texto principal | `--texto` | #10231A |
 | Texto secundario | `--suave` | #3B4F45 |
 | Fondo / tarjetas / bordes | `--fondo` / `--superficie` / `--borde` | #F4F6F3 / #FFFFFF / #DCE3DE |
+| Modo «En el súper» (fondo / letra / suave) | `--super` / `--super-letra` / `--super-suave` | #0B7A55 / #FFFFFF / #E1F4EB |
+| Modo «Online» (fondo / letra / suave) | `--online` / `--online-letra` / `--online-suave` | #FFC93C / #10231A / #FFF1C9 |
 
-- Sobre verde o amarillo, el texto va en tinta oscura (`--acento-texto`), nunca blanco en tamaño chico.
-- El amarillo es solo para precios; no usarlo como fondo grande.
+- Sobre verde Bolsi o amarillo, el texto va en tinta oscura (`--acento-texto`), nunca blanco en tamaño chico.
+  **Excepción:** el verde del modo «En el súper» (`--super`, más oscuro) lleva letra blanca, para que se lea mejor.
+- El amarillo es para precios y no se usa como fondo grande. **Excepción:** es el color del modo «Online».
+
+### Colores de los modos de compra
+
+Cada modo tiene su color, para que se vea de un vistazo cómo está comprando la persona:
+
+- **En el súper = verde** (`--super`, letra blanca).
+- **Online = amarillo** (`--online`, letra oscura).
+
+Se aplican con `--modo`, `--modo-letra` y `--modo-suave`, que cambian solos según `.app[data-modo]`. Los usan:
+
+- el botón elegido y el borde del recuadro «¿Cómo vas a comprar?»;
+- la barra del más barato y la etiqueta del precio de cada producto;
+- la recomendación y el total de «Tu bolsi», el botón «Ver resultado total», el recuadro «Controlá los precios» y la barra de abajo en el celular.
+
+Todo lo nuevo que dependa del modo tiene que usar esas variables, no un verde o un amarillo fijo.
 - Nada de degradés ni sombras fuertes: la marca es plana.
 
 ## Letras
