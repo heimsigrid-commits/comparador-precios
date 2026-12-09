@@ -226,6 +226,31 @@ export function App() {
 
   const cantidadEnLista = Object.keys(lista).length;
   const cajaBusqueda = useRef<HTMLInputElement>(null);
+  const cabecera = useRef<HTMLElement>(null);
+  const seccionBuscador = useRef<HTMLElement>(null);
+  // Alto de la cabecera fija, para que el buscador quede pegado justo debajo al bajar
+  useEffect(() => {
+    const el = cabecera.current;
+    if (!el) return;
+    const medir = () => document.documentElement.style.setProperty('--alto-cabecera', `${el.offsetHeight}px`);
+    medir();
+    const obs = new ResizeObserver(medir);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  // Si la persona cambia la búsqueda estando más abajo, la llevamos al principio de los resultados
+  const subirAResultados = () => {
+    const el = seccionBuscador.current;
+    if (!el) return;
+    const fija = getComputedStyle(cabecera.current!).position === 'sticky' ? cabecera.current!.offsetHeight : 0;
+    const y = el.getBoundingClientRect().top + window.scrollY - fija;
+    if (window.scrollY > y + 4) window.scrollTo({ top: y });
+  };
+  const verCategorias = () => {
+    setConsulta('');
+    setCategoria(null);
+    requestAnimationFrame(() => window.scrollTo({ top: 0 }));
+  };
   const selectorModo = useRef<HTMLDivElement>(null);
 
   // Súper más barato para la lista (para la barra de abajo en el celular)
@@ -250,7 +275,7 @@ export function App() {
 
   return (
     <div className="app" data-modo={modo} data-vista={vista}>
-      <header className="cabecera">
+      <header className="cabecera" ref={cabecera}>
         <Marca />
         <button className={'cuenta-boton' + (sesion ? ' con-sesion' : '')} onClick={() => irA('cuenta')} hidden={vista === 'cuenta'}>
           {sesion ? (
@@ -378,17 +403,27 @@ export function App() {
             }}
             onLista={irALista}
           />
-          <section className="buscador">
-            <input
-              ref={cajaBusqueda}
-              type="search"
-              className="caja-busqueda"
-              placeholder={
-                categoriaActual ? `Buscar en ${categoriaActual.nombre}…` : '¿Qué querés comprar? Ej: yerba, fideos, shampoo'
-              }
-              value={consulta}
-              onChange={(e) => setConsulta(e.target.value)}
-            />
+          <section className="buscador" ref={seccionBuscador}>
+            <div className="barra-busqueda">
+              {(consulta.trim() !== '' || categoria) && (
+                <button type="button" className="volver-categorias" onClick={verCategorias} title="Volver a todas las categorías">
+                  ← <span>Categorías</span>
+                </button>
+              )}
+              <input
+                ref={cajaBusqueda}
+                type="search"
+                className="caja-busqueda"
+                placeholder={
+                  categoriaActual ? `Buscar en ${categoriaActual.nombre}…` : '¿Qué querés comprar? Ej: yerba, fideos, shampoo'
+                }
+                value={consulta}
+                onChange={(e) => {
+                  setConsulta(e.target.value);
+                  subirAResultados();
+                }}
+              />
+            </div>
 
             <p className="nota-modo">
               {modo === 'online'
@@ -407,7 +442,7 @@ export function App() {
                   Categoría: <b>{categoriaActual.nombre}</b>
                 </span>
                 <button className="enlace" onClick={() => setCategoria(null)}>
-                  Ver todas las categorías
+                  Buscar en todas
                 </button>
               </div>
             )}
