@@ -25,7 +25,8 @@ interface Props {
 interface Estado {
   superId: string | null;
   tildados: string[];
-  precios: Record<string, number>; // precio que la persona vio en el cartel, por producto
+  precios: Record<string, number>; // precio que la persona vio en el cartel (o en la web), por producto
+  noHabia: string[]; // productos que no encontró (sin stock): no suman al total
 }
 
 const CLAVE = 'tubolsi-comprando-v1';
@@ -33,11 +34,12 @@ const CLAVE = 'tubolsi-comprando-v1';
 function leer(): Estado {
   try {
     const e = JSON.parse(localStorage.getItem(CLAVE) ?? 'null');
-    if (e && Array.isArray(e.tildados)) return { superId: e.superId ?? null, tildados: e.tildados, precios: e.precios ?? {} };
+    if (e && Array.isArray(e.tildados))
+      return { superId: e.superId ?? null, tildados: e.tildados, precios: e.precios ?? {}, noHabia: e.noHabia ?? [] };
   } catch {
     /* sin almacenamiento: arrancamos de cero */
   }
-  return { superId: null, tildados: [], precios: {} };
+  return { superId: null, tildados: [], precios: {}, noHabia: [] };
 }
 
 const leerPrecio = (t: string) => parseFloat(t.replace(/\$/g, '').replace(/\./g, '').replace(',', '.').trim());
@@ -57,6 +59,8 @@ export function EstoyComprando({
   const [estado, setEstado] = useState<Estado>(leer);
   const [editando, setEditando] = useState<string | null>(null); // ean con el precio del cartel abierto
   const [textoPrecio, setTextoPrecio] = useState('');
+  const [motivo, setMotivo] = useState<'precio' | 'stock'>('precio');
+  const enCartel = modo === 'gondola' ? 'Cartel' : 'En la web';
   const [terminado, setTerminado] = useState(false);
 
   useEffect(() => {
@@ -87,22 +91,25 @@ export function EstoyComprando({
     const visto = estado.precios[ean];
     const unitario = visto ?? esperado;
     const cantidad = lista[ean];
+    const noHabia = estado.noHabia.includes(ean);
     return {
       ean,
       p,
       cantidad,
       esperado,
       visto,
-      subtotal: unitario !== null ? unitario * cantidad : null,
-      tildado: estado.tildados.includes(ean),
+      subtotal: unitario !== null && !noHabia ? unitario * cantidad : null,
+      noHabia,
+      tildado: estado.tildados.includes(ean) && !noHabia,
       deSucursal: modo === 'gondola' ? gondolaCerca(info?.gondola, cerca) : null,
     };
   });
-  const pendientes = items.filter((i) => !i.tildado);
+  const pendientes = items.filter((i) => !i.tildado && !i.noHabia);
   const enChanguito = items.filter((i) => i.tildado);
+  const faltantes = items.filter((i) => i.noHabia);
   const total = items.reduce((s, i) => s + (i.subtotal ?? 0), 0);
   const gastado = enChanguito.reduce((s, i) => s + (i.subtotal ?? 0), 0);
-  const sinPrecio = items.filter((i) => i.subtotal === null).length;
+  const sinPrecio = items.filter((i) => i.subtotal === null && !i.noHabia).length;
 
   const tildar = (ean: string) =>
     setEstado((e) => ({
@@ -110,7 +117,34 @@ export function EstoyComprando({
       tildados: e.tildados.includes(ean) ? e.tildados.filter((x) => x !== ean) : [...e.tildados, ean],
     }));
 
-  const elegirSuper = (id: string) => setEstado((e) => ({ ...e, superId: id, precios: {} }));
+  const elegirSuper = (id: string) => setEstado((e) => ({ ...e, superId: id, precios: {}, noHabia: [] }));
+
+  const avisar = (a: Pick<Parameters<typeof mandarAviso>[0], 'ean' | 'motivo' | 'precio_mostrado' | 'precio_visto'>) => {
+    if (!superId) return;
+    mandarAviso({
+      ...a,
+      super_id: superId,
+      sucursal: sucursal ? `${sucursal.direccion}, ${sucursal.localidad}` : null,
+      modo,
+      comentario: 'Anotado desde "Estoy comprando"',
+    })
+      .then(onAvisoEnviado)
+      .catch(() => {
+        /* el aviso es un extra: si falla, lo anotado igual queda en la compra */
+      });
+  };
+
+  const marcarNoHabia = (ean: string, esperado: number | null) => {
+    setEstado((e) => ({
+      ...e,
+      noHabia: [...e.noHabia.filter((x) => x !== ean), ean],
+      tildados: e.tildados.filter((x) => x !== ean),
+    }));
+    setEditando(null);
+    avisar({ ean, motivo: 'sin_stock', precio_mostrado: esperado, precio_visto: null });
+  };
+
+  const volvioAHaber = (ean: string) => setEstado((e) => ({ ...e, noHabia: e.noHabia.filter((x) => x !== ean) }));
 
   const guardarPrecio = (ean: string, esperado: number | null) => {
     const visto = leerPrecio(textoPrecio);
@@ -118,21 +152,8 @@ export function EstoyComprando({
     setEstado((e) => ({ ...e, precios: { ...e.precios, [ean]: visto } }));
     setEditando(null);
     // Si es distinto a lo que mostrábamos, queda como aviso para otras personas
-    if (superId && esperado !== null && Math.abs(visto - esperado) >= 1) {
-      mandarAviso({
-        ean,
-        super_id: superId,
-        sucursal: sucursal ? `${sucursal.direccion}, ${sucursal.localidad}` : null,
-        modo,
-        motivo: 'precio_distinto',
-        precio_mostrado: esperado,
-        precio_visto: visto,
-        comentario: 'Anotado desde "Estoy comprando"',
-      })
-        .then(onAvisoEnviado)
-        .catch(() => {
-          /* el aviso es un extra: si falla, el precio igual queda anotado en la compra */
-        });
+    if (esperado !== null && Math.abs(visto - esperado) >= 1) {
+      avisar({ ean, motivo: 'precio_distinto', precio_mostrado: esperado, precio_visto: visto });
     }
   };
 
@@ -143,7 +164,7 @@ export function EstoyComprando({
       return { ...e, precios };
     });
 
-  const reiniciar = () => setEstado({ superId: estado.superId, tildados: [], precios: {} });
+  const reiniciar = () => setEstado({ superId: estado.superId, tildados: [], precios: {}, noHabia: [] });
 
   if (eans.length === 0) {
     return (
@@ -165,9 +186,9 @@ export function EstoyComprando({
           Gastaste <b>{pesos(gastado)}</b>
           {sup && <> en {sup.nombre}</>}.
         </p>
-        {Object.keys(estado.precios).length > 0 && (
+        {(Object.keys(estado.precios).length > 0 || estado.noHabia.length > 0) && (
           <p className="detalle">
-            Gracias por anotar los precios del cartel: los que eran distintos quedaron como aviso para otras personas.
+            Gracias por avisar lo que no coincidía: quedó registrado y le sirve a otras personas.
           </p>
         )}
         <div className="comprando-botones">
@@ -203,20 +224,23 @@ export function EstoyComprando({
         role="checkbox"
         aria-checked={i.tildado}
         aria-label={(i.tildado ? 'Destildar ' : 'Tildar ') + i.p.nombre}
+        disabled={i.noHabia}
         onClick={() => tildar(i.ean)}
       >
-        {i.tildado ? '✓' : ''}
+        {i.tildado ? '✓' : i.noHabia ? '✕' : ''}
       </button>
-      <div className="comprando-texto" onClick={() => tildar(i.ean)}>
+      <div className="comprando-texto" onClick={() => !i.noHabia && tildar(i.ean)}>
         <b>
           {i.cantidad > 1 && <span className="comprando-cant">{i.cantidad} ×</span>} {i.p.nombre}
         </b>
         <small>
-          {i.esperado !== null ? (
+          {i.noHabia ? (
+            <b className="comprando-nohabia">{modo === 'gondola' ? 'No había' : 'No estaba disponible'}</b>
+          ) : i.esperado !== null ? (
             <>
               {i.visto !== undefined ? (
                 <>
-                  Cartel: <b>{pesos(i.visto)}</b> <s>{pesos(i.esperado)}</s>
+                  {enCartel}: <b>{pesos(i.visto)}</b> <s>{pesos(i.esperado)}</s>
                 </>
               ) : (
                 <>Debería estar a {pesos(i.esperado)}</>
@@ -225,7 +249,7 @@ export function EstoyComprando({
             </>
           ) : i.visto !== undefined ? (
             <>
-              Cartel: <b>{pesos(i.visto)}</b>
+              {enCartel}: <b>{pesos(i.visto)}</b>
             </>
           ) : (
             <>Sin precio {modo === 'online' ? 'online' : 'de góndola'} en este súper</>
@@ -234,16 +258,23 @@ export function EstoyComprando({
       </div>
       <div className="comprando-lado">
         {i.subtotal !== null && <span className="monto">{pesos(i.subtotal)}</span>}
-        {!i.tildado && editando !== i.ean && (
-          <button
-            className="enlace"
-            onClick={() => {
-              setEditando(i.ean);
-              setTextoPrecio(i.visto ? String(i.visto) : '');
-            }}
-          >
-            {i.visto !== undefined ? 'Cambiar' : i.esperado !== null ? '¿Otro precio?' : 'Anotar precio'}
+        {i.noHabia ? (
+          <button className="enlace" onClick={() => volvioAHaber(i.ean)}>
+            Sí había
           </button>
+        ) : (
+          editando !== i.ean && (
+            <button
+              className="no-coincide"
+              onClick={() => {
+                setEditando(i.ean);
+                setMotivo('precio');
+                setTextoPrecio(i.visto ? String(i.visto) : '');
+              }}
+            >
+              {i.visto !== undefined ? 'Cambiar precio' : i.esperado !== null ? '⚠ ¿No coincide?' : 'Anotar precio'}
+            </button>
+          )
         )}
       </div>
       {editando === i.ean && (
@@ -251,24 +282,37 @@ export function EstoyComprando({
           className="comprando-precio"
           onSubmit={(e) => {
             e.preventDefault();
-            guardarPrecio(i.ean, i.esperado);
+            if (motivo === 'stock') marcarNoHabia(i.ean, i.esperado);
+            else guardarPrecio(i.ean, i.esperado);
           }}
         >
-          <label>
-            Precio del cartel
-            <input
-              autoFocus
-              className="caja-busqueda"
-              inputMode="decimal"
-              placeholder={i.esperado !== null ? String(i.esperado) : 'Ej: 4500'}
-              value={textoPrecio}
-              onChange={(e) => setTextoPrecio(e.target.value)}
-            />
-          </label>
+          <div className="marcas" role="radiogroup" aria-label="¿Qué no coincide?">
+            <button type="button" role="radio" aria-checked={motivo === 'precio'} className={'chip' + (motivo === 'precio' ? ' activa' : '')} onClick={() => setMotivo('precio')}>
+              {modo === 'gondola' ? 'El cartel dice otro precio' : 'En la web está a otro precio'}
+            </button>
+            <button type="button" role="radio" aria-checked={motivo === 'stock'} className={'chip' + (motivo === 'stock' ? ' activa' : '')} onClick={() => setMotivo('stock')}>
+              {modo === 'gondola' ? 'No hay stock' : 'No está disponible'}
+            </button>
+          </div>
+          {motivo === 'precio' ? (
+            <label>
+              {modo === 'gondola' ? 'Precio del cartel' : 'Precio en la web'}
+              <input
+                autoFocus
+                className="caja-busqueda"
+                inputMode="decimal"
+                placeholder={i.esperado !== null ? String(i.esperado) : 'Ej: 4500'}
+                value={textoPrecio}
+                onChange={(e) => setTextoPrecio(e.target.value)}
+              />
+            </label>
+          ) : (
+            <p className="nota-chica comprando-explica">Lo sacamos de tu total y avisamos que no había.</p>
+          )}
           <button className="boton principal" type="submit">
-            Anotar
+            Avisar
           </button>
-          {i.visto !== undefined && (
+          {i.visto !== undefined && motivo === 'precio' && (
             <button
               type="button"
               className="enlace"
@@ -277,13 +321,16 @@ export function EstoyComprando({
                 setEditando(null);
               }}
             >
-              Borrar
+              Borrar precio
             </button>
           )}
           <button type="button" className="enlace" onClick={() => setEditando(null)}>
             Cancelar
           </button>
-          <p className="nota-chica">Si es distinto, lo usamos para tu total y queda como aviso para otras personas.</p>
+          <p className="nota-chica">
+            Queda registrado como aviso, así otras personas saben que {modo === 'gondola' ? 'en esa sucursal' : 'en la web'} no
+            coincidía.
+          </p>
         </form>
       )}
     </li>
@@ -335,8 +382,14 @@ export function EstoyComprando({
         <small className="comprando-cuenta">
           {enChanguito.length} de {items.length} productos
           {sinPrecio > 0 && ` · ${sinPrecio} sin precio (no suman al total)`}
+          {faltantes.length > 0 && ` · ${faltantes.length} no ${modo === 'gondola' ? 'había' : 'disponible'}`}
         </small>
       </div>
+
+      <p className="comprando-ayuda">
+        ¿Algo no coincide con lo que ves {modo === 'gondola' ? 'en el cartel de la góndola' : 'en la web del súper'}? Tocá{' '}
+        <b>⚠ ¿No coincide?</b> en el producto y avisás.
+      </p>
 
       {pendientes.length > 0 ? (
         <>
@@ -345,6 +398,15 @@ export function EstoyComprando({
         </>
       ) : (
         <p className="comprando-completo">¡Ya tenés todo! 🙌</p>
+      )}
+
+      {faltantes.length > 0 && (
+        <>
+          <h3>
+            {modo === 'gondola' ? 'No había' : 'No disponible'} ({faltantes.length})
+          </h3>
+          <ul className="comprando-lista">{faltantes.map(fila)}</ul>
+        </>
       )}
 
       {enChanguito.length > 0 && (
@@ -358,7 +420,7 @@ export function EstoyComprando({
         <button className="boton principal" onClick={() => setTerminado(true)}>
           Terminé la compra
         </button>
-        {(enChanguito.length > 0 || Object.keys(estado.precios).length > 0) && (
+        {(enChanguito.length > 0 || faltantes.length > 0 || Object.keys(estado.precios).length > 0) && (
           <button className="enlace" onClick={reiniciar}>
             Empezar de nuevo
           </button>
