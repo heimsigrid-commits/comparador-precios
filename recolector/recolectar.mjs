@@ -11,6 +11,7 @@ import { CATEGORIAS, categoriaDe } from './categorias.mjs';
 import { buscarCoto } from './coto.mjs';
 import { buscarMaxiconsumo } from './maxiconsumo.mjs';
 import { crearIndice, emparejar } from './emparejar.mjs';
+import { CANASTA, BUSQUEDAS_CANASTA, itemDeCanasta, productoDeCanasta, buscarPorKiloVtex, buscarPorKiloCoto } from './canasta.mjs';
 
 const POR_PAGINA = 50; // máximo que permite la plataforma por consulta
 const PAGINAS = 2; // 2 páginas = hasta 100 productos por búsqueda
@@ -153,6 +154,9 @@ async function main() {
   // Maxiconsumo no publica códigos de barras: emparejamos sus productos por nombre.
   resumen['Maxiconsumo'] = await sumarMaxiconsumo([...productos.values()]);
 
+  // Carnicería y verdulería: se comparan por kilo, emparejando por nombre.
+  resumen['Carnicería y verdulería'] = await sumarCanasta(productos);
+
   // Ordenamos: primero los productos que están en más supermercados.
   const lista = [...productos.values()].sort(
     (a, b) => Object.keys(b.precios).length - Object.keys(a.precios).length || a.nombre.localeCompare(b.nombre),
@@ -214,6 +218,49 @@ async function sumarMaxiconsumo(productos) {
   }
   console.log(`✔ Maxiconsumo: ${cantidad} productos emparejados de ${encontrados.size} encontrados (${errores} errores)`);
   return { productos: cantidad, errores };
+}
+
+// Canasta de carnicería y verdulería (ver canasta.mjs). En cada súper nos quedamos
+// con la opción más barata de cada ítem y guardamos su nombre, para mostrar qué se compara.
+async function sumarCanasta(productos) {
+  const items = new Map(CANASTA.map((it) => [it.id, productoDeCanasta(it)]));
+  let errores = 0;
+  await Promise.all(
+    SUPERMERCADOS.filter((s) => !s.soloGondola && s.plataforma !== 'maxiconsumo').map(async (s) => {
+      const buscarKg = s.plataforma === 'coto' ? buscarPorKiloCoto : buscarPorKiloVtex;
+      const tareas = BUSQUEDAS_CANASTA.map((t) => async () => {
+        try {
+          return await buscarKg(s, t, pedirJson);
+        } catch (err) {
+          errores++;
+          console.warn(`  ⚠ ${s.nombre} / "${t}" (por kilo): ${err.message}`);
+          return [];
+        }
+      });
+      for (const r of (await enParalelo(tareas, EN_PARALELO)).flat()) {
+        const id = itemDeCanasta(r.nombre, r.precioKg);
+        if (!id) continue;
+        const prod = items.get(id);
+        const actual = prod.precios[s.id]?.online;
+        // Preferimos lo disponible; entre lo disponible, lo más barato.
+        const mejor =
+          !actual || (r.disponible && !actual.disponible) || (r.disponible === actual.disponible && r.precioKg < actual.precio);
+        if (mejor) {
+          prod.precios[s.id] = {
+            online: { precio: r.precioKg, precioLista: null, disponible: r.disponible, url: r.url, nombreEnSuper: r.nombre },
+          };
+        }
+      }
+    }),
+  );
+  let conPrecio = 0;
+  for (const prod of items.values()) {
+    if (Object.keys(prod.precios).length === 0) continue;
+    conPrecio++;
+    productos.set(prod.ean, prod);
+  }
+  console.log(`✔ Carnicería y verdulería: ${conPrecio} de ${items.size} ítems con precio online (${errores} errores)`);
+  return { productos: conPrecio, errores };
 }
 
 main().catch((err) => {

@@ -1,6 +1,6 @@
 // Tu bolsi (la lista de compras): cuánto sale en cada supermercado y dónde conviene.
 import type { Datos, Lista, Modo, Producto, Supermercado } from './tipos';
-import { calcularLista, kilometros, NOMBRE_MODO, pesos, type Cercania } from './logica';
+import { calcularLista, kilometros, NOMBRE_MODO, pasoCantidad, pesos, textoCantidad, type Cercania } from './logica';
 import { Logo } from './Logo';
 import { IconoBolsa, IconoSuper } from './Iconos';
 
@@ -206,15 +206,16 @@ export function MiLista({
                 {compra && (
                   <small>
                     Más barato en {supers.get(compra.superId)?.nombre}: {pesos(compra.subtotal / cantidad)}
+                    {p.porKilo && ' el kg'}
                   </small>
                 )}
               </div>
               <div className="contador chico">
-                <button onClick={() => onCambiarCantidad(ean, cantidad - 1)} aria-label="Quitar uno">
+                <button onClick={() => onCambiarCantidad(ean, cantidad - pasoCantidad(p))} aria-label="Quitar uno">
                   −
                 </button>
-                <span>{cantidad}</span>
-                <button onClick={() => onCambiarCantidad(ean, cantidad + 1)} aria-label="Agregar uno">
+                <span>{textoCantidad(p, cantidad)}</span>
+                <button onClick={() => onCambiarCantidad(ean, cantidad + pasoCantidad(p))} aria-label="Agregar uno">
                   +
                 </button>
               </div>

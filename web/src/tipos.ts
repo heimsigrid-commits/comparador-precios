@@ -21,6 +21,7 @@ export interface PrecioOnline {
   precioLista: number | null; // precio "antes" si hay oferta
   disponible: boolean;
   url: string; // parte final del link al producto en la web del súper
+  nombreEnSuper?: string; // carnicería y verdulería: cómo lo llama ese súper
 }
 
 export interface PrecioGondola {
@@ -45,6 +46,7 @@ export interface Producto {
   marca: string;
   imagen: string | null;
   categoria: string; // id de la categoría
+  porKilo?: true; // carnicería y verdulería: precio por kilo, emparejado por nombre (ean "kg-...")
   precios: Record<string, PreciosEnSuper>; // clave: id del supermercado
 }
 

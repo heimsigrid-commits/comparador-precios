@@ -11,8 +11,19 @@ export interface ProductoIndexado {
   texto: string; // nombre + marca normalizados, para buscar rápido
 }
 
+// Palabras extra para encontrar la canasta por kilo buscando "carne", "verdura", "fruta", etc.
+const EXTRA_KILO: Record<string, string> = {
+  carniceria: 'carne carniceria',
+  verduleria: 'verdura fruta verduleria',
+};
+
 export function indexar(datos: Datos): ProductoIndexado[] {
-  return datos.productos.map((p) => ({ producto: p, texto: normalizar(`${p.nombre} ${p.marca}`) }));
+  // La canasta por kilo va primero: así aparece arriba al buscar o al abrir Carnicería y Verdulería.
+  const ordenados = [...datos.productos.filter((p) => p.porKilo), ...datos.productos.filter((p) => !p.porKilo)];
+  return ordenados.map((p) => ({
+    producto: p,
+    texto: normalizar(`${p.nombre} ${p.marca} ${p.porKilo ? EXTRA_KILO[p.categoria] ?? '' : ''}`),
+  }));
 }
 
 // Devuelve los productos que contienen todas las palabras buscadas.
@@ -169,6 +180,11 @@ export function calcularLista(
 
 const formato = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 });
 export const pesos = (n: number) => formato.format(n);
+
+// Carnicería y verdulería se compran por kilo, de a medio kilo.
+export const pasoCantidad = (p: Producto | undefined) => (p?.porKilo ? 0.5 : 1);
+export const textoCantidad = (p: Producto | undefined, n: number) =>
+  p?.porKilo ? `${n.toLocaleString('es-AR')} kg` : String(n);
 
 export const NOMBRE_MODO: Record<Modo, string> = { gondola: 'en el súper', online: 'online' };
 

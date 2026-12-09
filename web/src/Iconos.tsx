@@ -76,6 +76,23 @@ const CATEGORIAS: Record<string, ReactNode> = {
       <circle cx="24" cy="31" r="4.5" fill="#FFFFFF" />
     </>
   ),
+  // Bife con hueso
+  carniceria: (
+    <>
+      <path d="M9 20c0-8 7-13 16-13 9.5 0 16 6 16 15 0 10-8 19-19 19-7 0-13-5-13-12 0-3 1.5-5 0-9z" fill={RELLENO} />
+      <path d="M15 22c0-4 4-8 10-8 6.5 0 10 4 10 9" fill="none" stroke="#FFFFFF" strokeWidth={2.4} />
+      <circle cx="27" cy="29" r="5" fill="#FFFFFF" />
+    </>
+  ),
+  // Manzana con hoja
+  verduleria: (
+    <>
+      <path d="M24 15c-3-3-8-3.5-11.5-1S7 22 8.5 29 16 43 21 42c1.5-.3 2-1 3-1s1.5.7 3 1c5 1 11-6 12.5-13s-1-13-4.5-15.5-8.5-2-11 1.5z" fill={RELLENO} />
+      <path d="M24 15c0-4 1-7 3-9" fill="none" />
+      <path d="M27 10c3-4 8-4.5 10-3.5-1 3.5-5 6-10 3.5z" fill="#0E9F6E" />
+      <path d="M14 24c-1 3 0 7 2 9" fill="none" stroke="#FFFFFF" strokeWidth={2.4} />
+    </>
+  ),
   // Casa
   otros: (
     <>

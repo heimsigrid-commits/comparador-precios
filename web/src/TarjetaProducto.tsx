@@ -2,7 +2,8 @@
 // (en el súper o online). El otro precio se muestra chico, para comparar.
 import { useState } from 'react';
 import type { Modo, Producto, Supermercado } from './tipos';
-import { gondolaCerca, kilometros, otroModo, pesos, precioSegun, preciosOrdenados, type Cercania } from './logica';
+import { gondolaCerca, kilometros, otroModo, pasoCantidad, pesos, precioSegun, preciosOrdenados, textoCantidad, type Cercania } from './logica';
+import { IconoCategoria } from './Iconos';
 import { Logo } from './Logo';
 import { AvisoPrecio } from './AvisoPrecio';
 import type { ResumenAviso } from './supabase';
@@ -55,6 +56,10 @@ export function TarjetaProducto({
   const masBarato = conPrecio[0]?.precio ?? 0;
   const masCaro = conPrecio[conPrecio.length - 1]?.precio ?? 0;
   const etiquetaOtro = otroModo(modo) === 'online' ? 'Online' : 'En el súper';
+  const porKilo = !!producto.porKilo;
+  const paso = pasoCantidad(producto);
+  const kg = porKilo ? ' /kg' : '';
+  const [verNombres, setVerNombres] = useState(false);
 
   return (
     <article className="tarjeta">
@@ -69,6 +74,10 @@ export function TarjetaProducto({
             height={72}
             onError={(e) => e.currentTarget.classList.add('foto-vacia')}
           />
+        ) : porKilo ? (
+          <div className={'foto foto-icono cat-' + producto.categoria} aria-hidden="true">
+            <IconoCategoria id={producto.categoria} tamano={52} />
+          </div>
         ) : (
           <div className="foto foto-vacia" aria-hidden="true" />
         )}
@@ -76,6 +85,7 @@ export function TarjetaProducto({
           <h3>{producto.nombre}</h3>
           <p className="detalle">
             {producto.marca && <span>{producto.marca} · </span>}
+            {porKilo && <span>Precio por kilo · </span>}
             {conPrecio.length === 0
               ? `Sin precio ${modo === 'online' ? 'online' : 'de góndola'}`
               : conPrecio.length === 1
@@ -87,6 +97,17 @@ export function TarjetaProducto({
           </p>
         </div>
       </div>
+
+      {porKilo && (
+        <div className="nota-kilo">
+          <b>Ojo: no es exactamente el mismo producto en todos lados.</b> Cada súper vende su propio corte o variedad
+          (novillo, novillito, “especial”, envasado al vacío…), así que la calidad puede variar. En cada uno tomamos la
+          opción más barata con ese nombre.{' '}
+          <button type="button" className="enlace" onClick={() => setVerNombres(!verNombres)} aria-expanded={verNombres}>
+            {verNombres ? 'Ocultar nombres' : 'Ver cómo lo llama cada súper'}
+          </button>
+        </div>
+      )}
 
       <p className="barras-titulo">
         Precio <span className={'modo-tag ' + modo}>{modo === 'gondola' ? 'en el súper' : 'online'}</span>
@@ -141,7 +162,10 @@ export function TarjetaProducto({
                   </small>
                 ) : (
                   <>
-                    <b>{pesos(f.precio!)}</b>
+                    <b>
+                      {pesos(f.precio!)}
+                      {kg && <small className="por-kg">{kg}</small>}
+                    </b>
                     {dif > 0 && (
                       <small className="dif" title={`${pesos(dif)} más que en el más barato`}>
                         {pesos(dif)} más caro
@@ -170,7 +194,7 @@ export function TarjetaProducto({
                         hasta {pesos(gondola.max)} según sucursal
                       </small>
                     )}
-                    {modo === 'gondola' && gondola?.nombreEnSuper && (
+                    {!porKilo && modo === 'gondola' && gondola?.nombreEnSuper && (
                       <button
                         type="button"
                         className="por-nombre"
@@ -190,7 +214,12 @@ export function TarjetaProducto({
                   </>
                 )}
               </div>
-              {explicarNombre === f.superId && gondola?.nombreEnSuper && (
+              {porKilo && verNombres && (modo === 'gondola' ? gondola?.nombreEnSuper : online?.nombreEnSuper) && (
+                <p className="barra-nota nombre-kilo">
+                  {s.nombre} lo vende como “{modo === 'gondola' ? gondola!.nombreEnSuper : online!.nombreEnSuper}”
+                </p>
+              )}
+              {!porKilo && explicarNombre === f.superId && gondola?.nombreEnSuper && (
                 <p className="barra-nota">
                   {s.nombre} no publica el código de barras de sus productos, así que lo buscamos por el nombre. Lo
                   publica como “{gondola.nombreEnSuper}”: coincide la marca, el tamaño y la variante.
@@ -226,15 +255,15 @@ export function TarjetaProducto({
         )}
         {cantidad === 0 ? (
           <button className="boton" onClick={() => onCambiarCantidad(producto.ean, 1)}>
-            + Agregar a tu bolsi
+            {porKilo ? '+ Agregar 1 kg a tu bolsi' : '+ Agregar a tu bolsi'}
           </button>
         ) : (
           <div className="contador" aria-label="Cantidad en tu bolsi">
-            <button onClick={() => onCambiarCantidad(producto.ean, cantidad - 1)} aria-label="Quitar uno">
+            <button onClick={() => onCambiarCantidad(producto.ean, cantidad - paso)} aria-label={porKilo ? 'Quitar medio kilo' : 'Quitar uno'}>
               −
             </button>
-            <span>{cantidad} en tu bolsi</span>
-            <button onClick={() => onCambiarCantidad(producto.ean, cantidad + 1)} aria-label="Agregar uno">
+            <span>{textoCantidad(producto, cantidad)} en tu bolsi</span>
+            <button onClick={() => onCambiarCantidad(producto.ean, cantidad + paso)} aria-label={porKilo ? 'Agregar medio kilo' : 'Agregar uno'}>
               +
             </button>
           </div>

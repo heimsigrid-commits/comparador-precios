@@ -1,7 +1,7 @@
 // Resultado total de la lista: cuánto costaría la compra completa en cada supermercado,
 // en dos gráficos de barras verticales (en el súper y online), y el detalle producto por producto.
 import type { Datos, Lista, Modo, Producto, Supermercado } from './tipos';
-import { calcularLista, kilometros, otroModo, pesos, precioSegun, type Cercania, type ResultadoLista } from './logica';
+import { calcularLista, kilometros, otroModo, pesos, precioSegun, textoCantidad, type Cercania, type ResultadoLista } from './logica';
 import { Logo } from './Logo';
 
 // Versión corta para pantallas chicas: 33820 -> "$33,8 mil"
@@ -105,7 +105,7 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
                 <tr key={ean}>
                   <td className="tabla-producto">
                     {p.nombre}
-                    {cantidad > 1 && <small> × {cantidad}</small>}
+                    {(cantidad > 1 || p.porKilo) && <small> × {textoCantidad(p, cantidad)}</small>}
                   </td>
                   {columnasTabla.map((t) => {
                     const precio = precioSegun(p.precios[t.superId], modo, cerca);

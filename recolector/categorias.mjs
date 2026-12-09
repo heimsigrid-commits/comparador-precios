@@ -5,6 +5,8 @@
 export const CATEGORIAS = [
   { id: 'desayuno', nombre: 'Desayuno y merienda' },
   { id: 'almacen', nombre: 'Almacén' },
+  { id: 'carniceria', nombre: 'Carnicería' },
+  { id: 'verduleria', nombre: 'Verdulería' },
   { id: 'lacteos', nombre: 'Lácteos y frescos' },
   { id: 'congelados', nombre: 'Congelados' },
   { id: 'bebidas', nombre: 'Bebidas' },
@@ -19,9 +21,11 @@ const REGLAS = [
   ['limpieza', /limpieza|papel|ropa|lavado|detergente|lavandina|insecticida/],
   ['perfumeria', /perfumeria|capilar|cabello|pelo|oral|dental|bucal|desodorante|higiene|bebe|panal|piel|facial|corporal|belleza/],
   ['desayuno', /desayuno|merienda|infusion|yerba|cafe|\bte\b|galletit|cereal|mermelad|endulz|azucar|golosina/],
+  ['carniceria', /carne|carniceria|pollo|\baves\b|cerdo/],
   ['congelados', /congelad|pescado|marisco|hamburguesa|medallon|rebozad|nugget|helado|papas fritas congel/],
   ['lacteos', /lacteo|leche|yogur|queso|manteca|crema|fresco|tapas|fiambre|embutido|salchicha/],
   ['almacen', /almacen|pasta|fideo|arroz|harina|aceite|conserva|aderezo|salsa|legumbre|sopa|caldo|condimento/],
+  ['verduleria', /fruta|verdura|verduleria|hortaliza/],
 ];
 
 const normalizar = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');

@@ -4,7 +4,7 @@
 // Lo marcado se guarda solo en este dispositivo.
 import { useEffect, useMemo, useState } from 'react';
 import type { Datos, Lista, Modo, Producto, Supermercado } from './tipos';
-import { calcularLista, kilometros, pesos, precioSegun, type Cercania } from './logica';
+import { calcularLista, kilometros, pesos, precioSegun, textoCantidad, type Cercania } from './logica';
 import { mandarAviso, type Aviso } from './supabase';
 import { Logo } from './Logo';
 import { IconoOnline, IconoSuper } from './Iconos';
@@ -218,13 +218,13 @@ export function EstoyComprando({ datos, modo, cerca, elegido, supers, productosP
     <li key={i.ean} className={'control-item' + (i.resultado ? ' ' + i.resultado : '')}>
       <div className="control-texto">
         <b>
-          {i.cantidad > 1 && <span className="comprando-cant">{i.cantidad} ×</span>} {i.p.nombre}
+          {(i.cantidad > 1 || i.p.porKilo) && <span className="comprando-cant">{textoCantidad(i.p, i.cantidad)} ×</span>} {i.p.nombre}
         </b>
         <span className="control-publicado">
           {i.publicado !== null ? (
             <>
               Publicado: <b>{pesos(i.publicado)}</b>
-              {i.cantidad > 1 && ' c/u'}
+              {i.p.porKilo ? ' el kg' : i.cantidad > 1 && ' c/u'}
             </>
           ) : (
             <>Sin precio publicado en este súper</>

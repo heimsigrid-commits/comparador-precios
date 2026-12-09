@@ -18,6 +18,7 @@ import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { SUCURSALES_EXTRA } from './sucursales-extra.mjs';
+import { CANASTA, itemDeCanasta, productoDeCanasta } from './canasta.mjs';
 
 const DATOS = new URL('../web/public/datos/', import.meta.url);
 const PAGINA_SEPA = 'https://datos.produccion.gob.ar/dataset/sepa-precios';
@@ -98,6 +99,8 @@ async function main() {
   try {
     const sepa = process.env.SEPA_ARCHIVO ?? (await descargarSepa(carpeta));
     const precios = new Map(); // ean -> superId -> { min, max, sucursales:Set, promo }
+    // Carnicería y verdulería (por kilo, por nombre): "item|superId" -> Map(sucursal -> { precio, nombre })
+    const canasta = new Map();
     const sucursales = [];
     let fecha = null;
 
@@ -156,6 +159,19 @@ async function main() {
         const ean = (c[cab.id_producto] ?? '').replace(/^0+/, '');
         const precio = numero(c[cab.productos_precio_lista]);
         if (!ean || !precio) continue;
+        // ¿Es un producto de carnicería o verdulería vendido por kilo?
+        if (/^k/i.test((c[cab.productos_unidad_medida_presentacion] ?? '').trim()) &&
+            numero(c[cab.productos_cantidad_presentacion]) === 1) {
+          const nombre = (c[cab.productos_descripcion] ?? '').trim();
+          const item = itemDeCanasta(nombre, precio);
+          if (item) {
+            const clave = `${item}|${superId}`;
+            const porSuc = canasta.get(clave) ?? new Map();
+            canasta.set(clave, porSuc);
+            const antes = porSuc.get(idx);
+            if (!antes || precio < antes.precio) porSuc.set(idx, { precio, nombre });
+          }
+        }
         const porSuper = precios.get(ean) ?? new Map();
         precios.set(ean, porSuper);
         const g = porSuper.get(superId) ?? { min: precio, max: precio, porSucursal: new Map(), promo: null };
@@ -194,6 +210,34 @@ async function main() {
         };
       }
     }
+    // Carnicería y verdulería: el precio por kilo de cada sucursal, con el nombre que usa el súper
+    const porEan = new Map(datos.productos.map((p) => [p.ean, p]));
+    let itemsCanasta = 0;
+    for (const [clave, porSuc] of canasta) {
+      const [item, superId] = clave.split('|');
+      const it = CANASTA.find((x) => x.id === item);
+      let prod = porEan.get(`kg-${item}`);
+      if (!prod) {
+        prod = productoDeCanasta(it);
+        datos.productos.push(prod);
+        porEan.set(prod.ean, prod);
+      }
+      const valores = [...porSuc.values()];
+      const masBarato = valores.reduce((a, b) => (b.precio < a.precio ? b : a));
+      const grupos = new Map();
+      for (const [idx, { precio }] of porSuc) grupos.set(precio, [...(grupos.get(precio) ?? []), idx]);
+      prod.precios[superId] ??= {};
+      prod.precios[superId].gondola = {
+        min: masBarato.precio,
+        max: Math.max(...valores.map((v) => v.precio)),
+        sucursales: porSuc.size,
+        porSucursal: [...grupos].sort((a, b) => a[0] - b[0]),
+        nombreEnSuper: masBarato.nombre,
+      };
+      itemsCanasta++;
+    }
+    console.log(`Carnicería y verdulería: ${itemsCanasta} precios de góndola (ítem x cadena).`);
+
     // Sumamos las sucursales cargadas a mano (cadenas que no informan a Precios Claros).
     // Se agregan al final, así no cambian los números de las sucursales con precios.
     for (const { conPrecios, ...extra } of SUCURSALES_EXTRA) {
