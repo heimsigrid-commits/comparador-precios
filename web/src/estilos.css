@@ -780,3 +780,13 @@ a.super:hover { text-decoration: underline; }
 @media (max-width: 900px) {
   .app[data-modo='online'] .barra-lista { background: var(--online); color: var(--online-letra); }
 }
+
+/* Zonas */
+.zonas { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 12px; }
+.zonas-titulo { font-weight: 700; margin-right: 4px; }
+.zonas .chip { cursor: pointer; }
+.zonas .chip.activa { background: var(--super); border-color: var(--super); color: var(--super-letra); font-weight: 700; }
+.aviso-zona {
+  margin: 8px 0; padding: 8px 12px; border-radius: 10px; font-size: 14px;
+  background: var(--online-suave); border: 1px solid #f0d48a;
+}

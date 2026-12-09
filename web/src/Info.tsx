@@ -52,6 +52,13 @@ export function Info({ datos, onVolver }: Props) {
         <p className="nota-chica">Precios informados a Precios Claros el {fecha(datos.gondolaActualizada + 'T12:00:00')}.</p>
       )}
 
+      <h3>Zonas</h3>
+      <p>
+        Comparamos en <b>{datos.zonas.map((z) => z.nombre).join(', ')}</b>. Los precios online son los mismos en todas
+        las zonas (lo comprobamos con códigos postales de cada una). Los precios en el súper sí cambian según la sucursal:
+        por eso te mostramos los de las sucursales de tu zona. La zona sale de tu ubicación, o la podés elegir a mano.
+      </p>
+
       <h3>Casos especiales</h3>
       <ul>
         <li>
@@ -61,14 +68,16 @@ export function Info({ datos, onVolver }: Props) {
           marcamos como "comparado por nombre". El "promo" es el precio por unidad comprando el bulto cerrado.
         </li>
         <li>
-          <b>El Nene</b> no informa a Precios Claros: solo tenemos su precio online.
+          <b>El Nene</b> no informa a Precios Claros: solo tenemos su precio online. Como vende en la zona de La Plata,
+          aparece solo en Gran La Plata (igual que Maxiconsumo).
         </li>
         <li>
           <b>La Coope</b> (Cooperativa Obrera): su tienda online solo envía a Bahía Blanca, así que usamos los precios de su
           local de La Plata (Av. 7 1224), de Precios Claros.
         </li>
         <li>
-          <b>Jumbo</b> no tiene sucursal en La Plata: solo mostramos su precio online.
+          <b>Jumbo</b> no tiene sucursal en La Plata: ahí solo mostramos su precio online. En CABA y el Conurbano sí
+          tiene precios por sucursal.
         </li>
       </ul>
 

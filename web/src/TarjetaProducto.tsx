@@ -185,12 +185,12 @@ export function TarjetaProducto({
                       </small>
                     )}
                     {deSucursal && gondola && gondola.min < deSucursal.precio && (
-                      <small title="Precio más bajo de esta cadena en el Gran La Plata">
+                      <small title="Precio más bajo de esta cadena en tu zona">
                         en otra sucursal {pesos(gondola.min)}
                       </small>
                     )}
                     {!deSucursal && modo === 'gondola' && gondola && gondola.max > gondola.min && (
-                      <small title={`Precio informado en ${gondola.sucursales} sucursales del Gran La Plata`}>
+                      <small title={`Precio informado en ${gondola.sucursales} sucursales de tu zona`}>
                         hasta {pesos(gondola.max)} según sucursal
                       </small>
                     )}

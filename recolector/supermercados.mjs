@@ -13,7 +13,8 @@ export const SUPERMERCADOS = [
   { id: 'jumbo', logo: 'logos/jumbo.png', nombre: 'Jumbo', dominio: 'www.jumbo.com.ar', color: '#2e7d32' },
   { id: 'dia', logo: 'logos/dia.png', nombre: 'Día', dominio: 'diaonline.supermercadosdia.com.ar', color: '#c8102e' },
   { id: 'changomas', logo: 'logos/changomas.png', nombre: 'ChangoMás', dominio: 'www.masonline.com.ar', color: '#00953b' },
-  { id: 'elnene', logo: 'logos/elnene.png', nombre: 'El Nene', dominio: 'www.grupoelnene.com.ar', color: '#f28c00' },
+  // El Nene, Maxiconsumo y La Coope (online) solo para el Gran La Plata ("zonas"); el resto, en todas.
+  { id: 'elnene', logo: 'logos/elnene.png', nombre: 'El Nene', dominio: 'www.grupoelnene.com.ar', color: '#f28c00', zonas: ['laplata'] },
   { id: 'coto', logo: 'logos/coto.png', nombre: 'Coto', dominio: 'www.coto.com.ar', color: '#c4161c', plataforma: 'coto' },
   {
     id: 'maxiconsumo',
@@ -22,6 +23,7 @@ export const SUPERMERCADOS = [
     dominio: 'www.maxiconsumo.com/sucursal_la_plata',
     color: '#0b3c8c',
     plataforma: 'maxiconsumo',
+    zonas: ['laplata'],
   },
   // La Coope en Casa solo envía en Bahía Blanca: para La Plata usamos los precios de su local (Av. 7 1224).
   { id: 'coope', logo: 'logos/coope.png', nombre: 'La Coope', dominio: 'www.cooperativaobrera.coop', color: '#e2001a', soloGondola: true },

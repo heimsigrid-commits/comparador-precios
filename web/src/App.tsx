@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import type { Datos, Lista, Modo, Ubicacion as TUbicacion } from './tipos';
-import { buscar, calcularCercania, calcularLista, claveMarca, indexar, marcasDe, pesos, precioMinimo } from './logica';
+import type { DatosBase, DatosZona, Lista, Modo, Ubicacion as TUbicacion } from './tipos';
+import { buscar, calcularCercania, calcularLista, claveMarca, indexar, marcasDe, pesos, precioMinimo, unirZona, zonaDeUbicacion } from './logica';
 import { FiltroMarcas } from './FiltroMarcas';
 import { TarjetaProducto } from './TarjetaProducto';
 import { MiLista } from './MiLista';
@@ -20,6 +20,7 @@ const Ubicacion = lazy(() => import('./Ubicacion'));
 const CLAVE_LISTA = 'comparador-lista-v1';
 const CLAVE_MODO = 'comparador-modo-v1';
 const CLAVE_UBICACION = 'comparador-ubicacion-v1';
+const CLAVE_ZONA = 'tubolsi-zona-v1';
 const CLAVE_ELEGIDO = 'comparador-super-elegido-v1';
 
 // La lista se guarda en el navegador, así no se pierde al recargar la página.
@@ -59,7 +60,16 @@ type Vista = 'principal' | 'resumen' | 'ubicacion' | 'cuenta' | 'info' | 'sugeri
 type Orden = 'comparados' | 'precio';
 
 export function App() {
-  const [datos, setDatos] = useState<Datos | null>(null);
+  // Catálogo online (igual en todas las zonas) + precios de góndola de la zona elegida
+  const [base, setBase] = useState<DatosBase | null>(null);
+  const [datosZona, setDatosZona] = useState<DatosZona | null>(null);
+  const [zona, setZona] = useState<string>(() => {
+    try {
+      return localStorage.getItem(CLAVE_ZONA) ?? 'laplata';
+    } catch {
+      return 'laplata';
+    }
+  });
   const [error, setError] = useState(false);
   const [consulta, setConsulta] = useState('');
   const [lista, setLista] = useState<Lista>(leerLista);
@@ -142,9 +152,40 @@ export function App() {
   useEffect(() => {
     fetch('datos/productos.json')
       .then((r) => r.json())
-      .then(setDatos)
+      .then(setBase)
       .catch(() => setError(true));
   }, []);
+  useEffect(() => {
+    let cancelado = false;
+    fetch(`datos/zona-${zona}.json`)
+      .then((r) => {
+        if (!r.ok) throw new Error('sin datos de la zona');
+        return r.json();
+      })
+      .then((d) => !cancelado && setDatosZona(d))
+      .catch(() => !cancelado && setError(true));
+    try {
+      localStorage.setItem(CLAVE_ZONA, zona);
+    } catch {
+      /* sin almacenamiento */
+    }
+    return () => {
+      cancelado = true;
+    };
+  }, [zona]);
+  // La ubicación define la zona (si está dentro de alguna de las que comparamos)
+  useEffect(() => {
+    if (!base || !ubicacion) return;
+    const z = zonaDeUbicacion(base.zonas, ubicacion.lat, ubicacion.lon);
+    if (z) setZona(z);
+  }, [base, ubicacion]);
+  const datos = useMemo(() => (base && datosZona ? unirZona(base, datosZona) : null), [base, datosZona]);
+  const cargandoZona = !!datosZona && datosZona.zona !== zona;
+  // Elegir otra zona a mano: si la ubicación guardada es de otra zona, la sacamos
+  const elegirZona = (id: string) => {
+    if (ubicacion && base && zonaDeUbicacion(base.zonas, ubicacion.lat, ubicacion.lon) !== id) setUbicacion(null);
+    setZona(id);
+  };
 
   useEffect(() => {
     try {
@@ -320,7 +361,7 @@ export function App() {
             </span>
           ) : (
             <span>
-              <b>Elegí tu ubicación</b> para ver los precios de tu zona
+              Zona: <b>{datos?.zona.nombre ?? '…'}</b> · <u>elegí tu ubicación</u>
             </span>
           )}
         </button>
@@ -336,6 +377,11 @@ export function App() {
 
       {error && <p className="mensaje">No se pudieron cargar los precios. Probá recargar la página.</p>}
       {!datos && !error && <p className="mensaje">Cargando precios…</p>}
+      {cargandoZona && (
+        <p className="aviso-zona" role="status">
+          Cargando los precios de {base?.zonas.find((z) => z.id === zona)?.nombre}…
+        </p>
+      )}
 
       {datos && vista === 'info' && <Info datos={datos} onVolver={() => irA('principal')} />}
       {vista === 'sugerir' && <Sugerir onVolver={() => irA('principal')} />}
@@ -351,6 +397,8 @@ export function App() {
             supers={supers}
             ubicacion={ubicacion}
             onElegir={setUbicacion}
+            zonaElegida={zona}
+            onZona={elegirZona}
             onCerrar={() => irA('principal')}
             onSugerir={() => irA('sugerir')}
           />
@@ -430,7 +478,7 @@ export function App() {
                 ? 'Mostrando precios de las tiendas online de cada supermercado (puede haber costo de envío). '
                 : cerca
                   ? 'Mostrando precios en góndola de la sucursal más cercana a vos que tiene cada producto. '
-                  : 'Mostrando precios en góndola de la sucursal más barata del Gran La Plata. Elegí tu ubicación para ver los de tu zona. '}
+                  : `Mostrando precios en góndola de la sucursal más barata de ${datos.zona.nombre}. Elegí tu ubicación para ver los de tu barrio. `}
               <button className="enlace" onClick={() => irA('info')}>
                 ¿De dónde salen los precios?
               </button>

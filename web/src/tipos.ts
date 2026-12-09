@@ -6,6 +6,15 @@ export interface Supermercado {
   color: string;
   logo: string; // archivo del logo dentro de la web (ej: logos/vea.png)
   web: string;
+  zonas?: string[]; // si está, solo aparece en esas zonas (ej. El Nene: solo Gran La Plata)
+}
+
+// Zona de la app (Gran La Plata, CABA, Conurbano Norte/Oeste/Sur)
+export interface Zona {
+  id: string;
+  nombre: string;
+  centro: { lat: number; lon: number };
+  puntos: [number, number][]; // sucursales de la zona, para saber en qué zona está la persona
 }
 
 export interface Categoria {
@@ -25,7 +34,7 @@ export interface PrecioOnline {
 }
 
 export interface PrecioGondola {
-  min: number; // sucursal más barata del Gran La Plata
+  min: number; // sucursal más barata de la zona
   max: number; // sucursal más cara
   sucursales: number; // en cuántas sucursales se informó
   // Precio en cada sucursal, agrupado: [[precio, [nº de sucursal, ...]], ...] (nº = posición en Datos.sucursales)
@@ -50,6 +59,25 @@ export interface Producto {
   precios: Record<string, PreciosEnSuper>; // clave: id del supermercado
 }
 
+// productos.json: catálogo con los precios online (iguales en todas las zonas)
+export interface DatosBase {
+  generado: string;
+  gondolaActualizada?: string;
+  supermercados: Supermercado[];
+  categorias: Categoria[];
+  productos: Producto[];
+  zonas: Zona[];
+}
+
+// zona-<id>.json: sucursales y precios de góndola de una zona
+export interface DatosZona {
+  zona: string;
+  gondolaActualizada?: string;
+  sucursales: Sucursal[];
+  gondola: Record<string, Record<string, PrecioGondola>>; // ean -> súper -> precio de góndola
+}
+
+// Lo que usa la web: el catálogo con los precios de góndola de la zona elegida
 export interface Datos {
   generado: string;
   gondolaActualizada?: string;
@@ -57,6 +85,8 @@ export interface Datos {
   categorias: Categoria[];
   productos: Producto[];
   sucursales?: Sucursal[];
+  zona: Zona;
+  zonas: Zona[];
 }
 
 // Un local de un supermercado (para el mapa y para calcular distancias).

@@ -164,12 +164,13 @@ async function main() {
 
   const datos = {
     generado: new Date().toISOString(),
-    supermercados: SUPERMERCADOS.map(({ id, nombre, color, dominio, logo }) => ({
+    supermercados: SUPERMERCADOS.map(({ id, nombre, color, dominio, logo, zonas }) => ({
       id,
       nombre,
       color,
       logo,
       web: `https://${dominio}`,
+      ...(zonas ? { zonas } : {}),
     })),
     categorias: CATEGORIAS,
     productos: lista,

@@ -1,5 +1,5 @@
 // Cálculos de la app: búsqueda, ordenar precios y totales de la lista.
-import type { Datos, Lista, Modo, PrecioGondola, PreciosEnSuper, Producto, Sucursal, Ubicacion } from './tipos';
+import type { Datos, DatosBase, DatosZona, Lista, Modo, PrecioGondola, PreciosEnSuper, Producto, Sucursal, Ubicacion } from './tipos';
 
 // Pasa a minúsculas y quita tildes: "Azúcar" -> "azucar"
 export function normalizar(texto: string): string {
@@ -51,6 +51,57 @@ export function distanciaKm(a: { lat: number; lon: number }, b: { lat: number; l
   const dLon = (b.lon - a.lon) * rad;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+// --- Zonas ---
+
+// Zona de un punto: la de la sucursal más cercana, si hay una a menos de 10 km (si no, null: fuera de cobertura).
+export function zonaDeUbicacion(zonas: DatosBase['zonas'], lat: number, lon: number): string | null {
+  let mejor: string | null = null;
+  let menor = 10;
+  for (const z of zonas) {
+    for (const [la, lo] of z.puntos) {
+      const d = distanciaKm({ lat, lon }, { lat: la, lon: lo });
+      if (d < menor) {
+        menor = d;
+        mejor = z.id;
+      }
+    }
+  }
+  return mejor;
+}
+
+// Junta el catálogo online con los precios de góndola de la zona.
+// Quedan solo los supermercados de esa zona y los productos que tienen algún precio ahí.
+export function unirZona(base: DatosBase, dz: DatosZona): Datos {
+  const zona = base.zonas.find((z) => z.id === dz.zona) ?? base.zonas[0];
+  const enZona = base.supermercados.filter((s) => !s.zonas || s.zonas.includes(zona.id));
+  const permitidos = new Set(enZona.map((s) => s.id));
+  const conDatos = new Set<string>();
+  const productos: Producto[] = [];
+  for (const p of base.productos) {
+    const precios: Producto['precios'] = {};
+    for (const [superId, info] of Object.entries(p.precios)) {
+      if (permitidos.has(superId) && info.online) precios[superId] = { online: info.online };
+    }
+    for (const [superId, g] of Object.entries(dz.gondola[p.ean] ?? {})) {
+      if (permitidos.has(superId)) precios[superId] = { ...precios[superId], gondola: g };
+    }
+    const ids = Object.keys(precios);
+    if (ids.length === 0) continue;
+    ids.forEach((id) => conDatos.add(id));
+    productos.push({ ...p, precios });
+  }
+  return {
+    generado: base.generado,
+    gondolaActualizada: dz.gondolaActualizada ?? base.gondolaActualizada,
+    supermercados: enZona.filter((s) => conDatos.has(s.id)),
+    categorias: base.categorias,
+    productos,
+    sucursales: dz.sucursales, // sin filtrar: los precios por sucursal usan la posición en esta lista
+    zona,
+    zonas: base.zonas,
+  };
 }
 
 // Todo lo que depende de dónde está la persona, calculado una sola vez.

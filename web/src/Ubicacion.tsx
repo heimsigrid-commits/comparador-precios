@@ -5,12 +5,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Datos, Supermercado, Ubicacion as TUbicacion } from './tipos';
-import { calcularCercania, kilometros } from './logica';
+import { calcularCercania, kilometros, zonaDeUbicacion } from './logica';
 import { Logo } from './Logo';
 
-const CENTRO_LA_PLATA = { lat: -34.9214, lon: -57.9545 };
-// Rectángulo del Gran La Plata, para que la búsqueda de direcciones no traiga resultados de otras ciudades
-const CAJA = { oeste: -58.15, norte: -34.8, este: -57.8, sur: -35.08 };
+// Rectángulo que cubre todas las zonas (Gran La Plata, CABA y Conurbano), para que la búsqueda
+// de direcciones no traiga resultados de otras ciudades
+const CAJA = { oeste: -59.05, norte: -34.15, este: -57.75, sur: -35.1 };
 
 interface Props {
   onSugerir?: () => void;
@@ -18,6 +18,8 @@ interface Props {
   supers: Map<string, Supermercado>;
   ubicacion: TUbicacion | null;
   onElegir: (u: TUbicacion | null) => void;
+  zonaElegida: string;
+  onZona: (id: string) => void;
   onCerrar: () => void;
 }
 
@@ -60,7 +62,7 @@ const iconoPersona = L.divIcon({
   iconAnchor: [13, 26],
 });
 
-export default function Ubicacion({ datos, supers, ubicacion, onElegir, onCerrar, onSugerir }: Props) {
+export default function Ubicacion({ datos, supers, ubicacion, onElegir, zonaElegida, onZona, onCerrar, onSugerir }: Props) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
   const pin = useRef<L.Marker | null>(null);
@@ -83,7 +85,7 @@ export default function Ubicacion({ datos, supers, ubicacion, onElegir, onCerrar
   // Creamos el mapa una sola vez
   useEffect(() => {
     if (!contenedor.current || mapa.current) return;
-    const centro = ubicacion ?? CENTRO_LA_PLATA;
+    const centro = ubicacion ?? datos.zona.centro;
     const m = L.map(contenedor.current, { zoomControl: true }).setView([centro.lat, centro.lon], ubicacion ? 14 : 12);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -167,6 +169,9 @@ export default function Ubicacion({ datos, supers, ubicacion, onElegir, onCerrar
     }
   };
 
+  const fueraDeZona = !!ubicacion && zonaDeUbicacion(datos.zonas, ubicacion.lat, ubicacion.lon) === null;
+  const sinSucursal = datos.supermercados.filter((s) => !(datos.sucursales ?? []).some((x) => x.superId === s.id));
+
   // Sucursal más cercana de cada supermercado, de la más cercana a la más lejana
   const cerca = useMemo(() => calcularCercania(datos, ubicacion), [datos, ubicacion]);
   const masCercanas = cerca
@@ -184,6 +189,27 @@ export default function Ubicacion({ datos, supers, ubicacion, onElegir, onCerrar
         cercana de cada supermercado y a cuántos km queda. Tu ubicación queda guardada solo en este dispositivo.
       </p>
 
+      <div className="zonas" role="radiogroup" aria-label="Zona">
+        <span className="zonas-titulo">Tu zona:</span>
+        {datos.zonas.map((z) => (
+          <button
+            key={z.id}
+            role="radio"
+            aria-checked={z.id === zonaElegida}
+            className={'chip' + (z.id === zonaElegida ? ' activa' : '')}
+            onClick={() => onZona(z.id)}
+          >
+            {z.nombre}
+          </button>
+        ))}
+      </div>
+      {fueraDeZona && (
+        <p className="aviso-zona">
+          Esa ubicación queda fuera de las zonas que comparamos por ahora (Gran La Plata, CABA y Conurbano). Te
+          mostramos los precios de <b>{datos.zona.nombre}</b>.
+        </p>
+      )}
+
       <div className="ubicacion-acciones">
         <button className="boton principal" onClick={usarGps}>
           Usar mi ubicación actual
@@ -192,7 +218,7 @@ export default function Ubicacion({ datos, supers, ubicacion, onElegir, onCerrar
           <input
             type="search"
             className="caja-busqueda"
-            placeholder="O buscá tu dirección: Calle 7 1234"
+            placeholder="O buscá tu dirección: Av. Rivadavia 5000, Caballito"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
           />
@@ -270,7 +296,9 @@ export default function Ubicacion({ datos, supers, ubicacion, onElegir, onCerrar
             })}
           </ul>
           <p className="nota">
-            Distancias en línea recta. Jumbo no tiene sucursal en La Plata.{' '}
+            Distancias en línea recta.
+            {sinSucursal.length > 0 &&
+              ` ${sinSucursal.map((s) => s.nombre).join(', ')} no ${sinSucursal.length === 1 ? 'tiene' : 'tienen'} sucursal en ${datos.zona.nombre}: solo precio online.`}{' '}
             {onSugerir && (
               <button className="enlace" onClick={onSugerir}>
                 ¿Falta un supermercado cerca tuyo?
