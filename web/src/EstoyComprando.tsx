@@ -1,11 +1,11 @@
-// Modo "Estoy comprando": la bolsi se vuelve un checklist para usar en el súper (o mientras armás
-// el carrito online). Se tilda lo que ya está en el changuito, se ve lo gastado y, si el cartel dice
-// otro precio, se anota (y de paso queda como aviso para otras personas).
-// Los tildes y precios anotados se guardan solo en este dispositivo.
+// "Controlá los precios": la persona lleva su bolsi al súper (o abre la web del súper) y, producto
+// por producto, marca si el precio coincide con el que publicamos. Si no coincide, anota el precio
+// real o que no había stock: eso queda como aviso para otras personas.
+// Lo marcado se guarda solo en este dispositivo.
 import { useEffect, useMemo, useState } from 'react';
 import type { Datos, Lista, Modo, Producto, Supermercado } from './tipos';
-import { calcularLista, gondolaCerca, kilometros, pesos, precioSegun, type Cercania } from './logica';
-import { mandarAviso } from './supabase';
+import { calcularLista, kilometros, pesos, precioSegun, type Cercania } from './logica';
+import { mandarAviso, type Aviso } from './supabase';
 import { Logo } from './Logo';
 import { IconoOnline, IconoSuper } from './Iconos';
 
@@ -22,46 +22,38 @@ interface Props {
   onVolver: () => void;
 }
 
+type Resultado = 'coincide' | 'distinto' | 'sinstock';
+
 interface Estado {
   superId: string | null;
-  tildados: string[];
-  precios: Record<string, number>; // precio que la persona vio en el cartel (o en la web), por producto
-  noHabia: string[]; // productos que no encontró (sin stock): no suman al total
+  resultados: Record<string, Resultado>;
+  precios: Record<string, number>; // precio real anotado (cuando no coincide)
 }
 
-const CLAVE = 'tubolsi-comprando-v1';
+const CLAVE = 'tubolsi-control-v1';
+const VACIO: Estado = { superId: null, resultados: {}, precios: {} };
 
 function leer(): Estado {
   try {
     const e = JSON.parse(localStorage.getItem(CLAVE) ?? 'null');
-    if (e && Array.isArray(e.tildados))
-      return { superId: e.superId ?? null, tildados: e.tildados, precios: e.precios ?? {}, noHabia: e.noHabia ?? [] };
+    if (e && typeof e.resultados === 'object' && e.resultados)
+      return { superId: e.superId ?? null, resultados: e.resultados, precios: e.precios ?? {} };
   } catch {
     /* sin almacenamiento: arrancamos de cero */
   }
-  return { superId: null, tildados: [], precios: {}, noHabia: [] };
+  return VACIO;
 }
 
 const leerPrecio = (t: string) => parseFloat(t.replace(/\$/g, '').replace(/\./g, '').replace(',', '.').trim());
+const porcentaje = (a: number, b: number) => (b > 0 ? Math.round(((a - b) / b) * 1000) / 10 : 0);
 
-export function EstoyComprando({
-  datos,
-  modo,
-  cerca,
-  elegido,
-  supers,
-  productosPorEan,
-  lista,
-  onVaciar,
-  onAvisoEnviado,
-  onVolver,
-}: Props) {
+export function EstoyComprando({ datos, modo, cerca, elegido, supers, productosPorEan, lista, onVaciar, onAvisoEnviado, onVolver }: Props) {
   const [estado, setEstado] = useState<Estado>(leer);
-  const [editando, setEditando] = useState<string | null>(null); // ean con el precio del cartel abierto
-  const [textoPrecio, setTextoPrecio] = useState('');
+  const [abierto, setAbierto] = useState<string | null>(null); // producto con el formulario "No coincide" abierto
   const [motivo, setMotivo] = useState<'precio' | 'stock'>('precio');
-  const enCartel = modo === 'gondola' ? 'Cartel' : 'En la web';
+  const [textoPrecio, setTextoPrecio] = useState('');
   const [terminado, setTerminado] = useState(false);
+  const gondola = modo === 'gondola';
 
   useEffect(() => {
     try {
@@ -79,92 +71,71 @@ export function EstoyComprando({
   const recomendado = porSuper.find((t) => t.faltan.length === 0)?.superId ?? porSuper[0]?.superId ?? null;
   const opciones = porSuper.filter((t) => t.tiene > 0);
   const superId =
-    estado.superId && opciones.some((t) => t.superId === estado.superId) ? estado.superId : elegido ?? recomendado;
+    estado.superId && opciones.some((t) => t.superId === estado.superId) ? estado.superId : (elegido ?? recomendado);
   const sup = superId ? supers.get(superId) : undefined;
-  const sucursalIdx = modo === 'gondola' && superId ? cerca?.masCercana.get(superId) : undefined;
+  const sucursalIdx = gondola && superId ? cerca?.masCercana.get(superId) : undefined;
   const sucursal = sucursalIdx !== undefined ? cerca!.sucursales[sucursalIdx] : null;
 
   const items = eans.map((ean) => {
     const p = productosPorEan.get(ean)!;
-    const info = superId ? p.precios[superId] : undefined;
-    const esperado = precioSegun(info, modo, cerca);
-    const visto = estado.precios[ean];
-    const unitario = visto ?? esperado;
-    const cantidad = lista[ean];
-    const noHabia = estado.noHabia.includes(ean);
-    return {
-      ean,
-      p,
-      cantidad,
-      esperado,
-      visto,
-      subtotal: unitario !== null && !noHabia ? unitario * cantidad : null,
-      noHabia,
-      tildado: estado.tildados.includes(ean) && !noHabia,
-      deSucursal: modo === 'gondola' ? gondolaCerca(info?.gondola, cerca) : null,
-    };
+    const publicado = precioSegun(superId ? p.precios[superId] : undefined, modo, cerca);
+    const resultado = estado.resultados[ean] as Resultado | undefined;
+    const real = resultado === 'distinto' ? (estado.precios[ean] ?? null) : resultado === 'coincide' ? publicado : null;
+    return { ean, p, cantidad: lista[ean], publicado, resultado, real };
   });
-  const pendientes = items.filter((i) => !i.tildado && !i.noHabia);
-  const enChanguito = items.filter((i) => i.tildado);
-  const faltantes = items.filter((i) => i.noHabia);
-  const total = items.reduce((s, i) => s + (i.subtotal ?? 0), 0);
-  const gastado = enChanguito.reduce((s, i) => s + (i.subtotal ?? 0), 0);
-  const sinPrecio = items.filter((i) => i.subtotal === null && !i.noHabia).length;
+  type Item = (typeof items)[number];
+  const controlados = items.filter((i) => i.resultado);
+  const noCoinciden = items.filter((i) => i.resultado === 'distinto' || i.resultado === 'sinstock');
+  // Totales de lo controlado que tiene precio publicado (lo que se puede comparar)
+  const comparables = items.filter((i) => i.publicado !== null && (i.resultado === 'coincide' || i.resultado === 'distinto'));
+  const totalPublicado = comparables.reduce((s, i) => s + i.publicado! * i.cantidad, 0);
+  const totalReal = comparables.reduce((s, i) => s + (i.real ?? i.publicado!) * i.cantidad, 0);
+  const diferencia = totalReal - totalPublicado;
 
-  const tildar = (ean: string) =>
-    setEstado((e) => ({
-      ...e,
-      tildados: e.tildados.includes(ean) ? e.tildados.filter((x) => x !== ean) : [...e.tildados, ean],
-    }));
-
-  const elegirSuper = (id: string) => setEstado((e) => ({ ...e, superId: id, precios: {}, noHabia: [] }));
-
-  const avisar = (a: Pick<Parameters<typeof mandarAviso>[0], 'ean' | 'motivo' | 'precio_mostrado' | 'precio_visto'>) => {
+  const avisar = (a: Pick<Aviso, 'ean' | 'motivo' | 'precio_mostrado' | 'precio_visto'>) => {
     if (!superId) return;
     mandarAviso({
       ...a,
       super_id: superId,
       sucursal: sucursal ? `${sucursal.direccion}, ${sucursal.localidad}` : null,
       modo,
-      comentario: 'Anotado desde "Estoy comprando"',
+      comentario: 'Desde "Controlá los precios"',
     })
       .then(onAvisoEnviado)
       .catch(() => {
-        /* el aviso es un extra: si falla, lo anotado igual queda en la compra */
+        /* el aviso es un extra: si falla, igual queda anotado acá */
       });
   };
 
-  const marcarNoHabia = (ean: string, esperado: number | null) => {
-    setEstado((e) => ({
-      ...e,
-      noHabia: [...e.noHabia.filter((x) => x !== ean), ean],
-      tildados: e.tildados.filter((x) => x !== ean),
-    }));
-    setEditando(null);
-    avisar({ ean, motivo: 'sin_stock', precio_mostrado: esperado, precio_visto: null });
-  };
-
-  const volvioAHaber = (ean: string) => setEstado((e) => ({ ...e, noHabia: e.noHabia.filter((x) => x !== ean) }));
-
-  const guardarPrecio = (ean: string, esperado: number | null) => {
-    const visto = leerPrecio(textoPrecio);
-    if (!(visto > 0)) return;
-    setEstado((e) => ({ ...e, precios: { ...e.precios, [ean]: visto } }));
-    setEditando(null);
-    // Si es distinto a lo que mostrábamos, queda como aviso para otras personas
-    if (esperado !== null && Math.abs(visto - esperado) >= 1) {
-      avisar({ ean, motivo: 'precio_distinto', precio_mostrado: esperado, precio_visto: visto });
-    }
-  };
-
-  const borrarPrecio = (ean: string) =>
+  const marcar = (ean: string, r: Resultado | null, precio?: number) =>
     setEstado((e) => {
+      const resultados = { ...e.resultados };
       const precios = { ...e.precios };
-      delete precios[ean];
-      return { ...e, precios };
+      if (r) resultados[ean] = r;
+      else delete resultados[ean];
+      if (precio !== undefined) precios[ean] = precio;
+      else delete precios[ean];
+      return { ...e, resultados, precios };
     });
 
-  const reiniciar = () => setEstado({ superId: estado.superId, tildados: [], precios: {}, noHabia: [] });
+  const enviarNoCoincide = (i: Item) => {
+    if (motivo === 'stock') {
+      marcar(i.ean, 'sinstock');
+      avisar({ ean: i.ean, motivo: 'sin_stock', precio_mostrado: i.publicado, precio_visto: null });
+    } else {
+      const visto = leerPrecio(textoPrecio);
+      if (!(visto > 0)) return;
+      if (i.publicado !== null && Math.abs(visto - i.publicado) < 1) {
+        marcar(i.ean, 'coincide'); // escribió el mismo precio: en realidad coincide
+      } else {
+        marcar(i.ean, 'distinto', visto);
+        avisar({ ean: i.ean, motivo: 'precio_distinto', precio_mostrado: i.publicado, precio_visto: visto });
+      }
+    }
+    setAbierto(null);
+  };
+
+  const reiniciar = () => setEstado({ ...VACIO, superId: estado.superId });
 
   if (eans.length === 0) {
     return (
@@ -173,168 +144,196 @@ export function EstoyComprando({
           ← Volver
         </button>
         <h2>Tu bolsi está vacía</h2>
-        <p className="detalle">Agregá productos a tu bolsi y después tocá “Estoy comprando”.</p>
+        <p className="detalle">Agregá productos a tu bolsi y después tocá “Controlá los precios”.</p>
       </section>
     );
   }
 
+  const comparacion =
+    comparables.length > 0 ? (
+      <div className="control-totales">
+        <div>
+          <small>Publicado</small>
+          <b>{pesos(totalPublicado)}</b>
+        </div>
+        <div>
+          <small>Real</small>
+          <b>{pesos(totalReal)}</b>
+        </div>
+        <div className={diferencia > 0 ? 'mas' : diferencia < 0 ? 'menos' : 'igual'}>
+          <small>Diferencia</small>
+          <b>{diferencia === 0 ? 'Ninguna' : `${diferencia > 0 ? '+' : '−'}${pesos(Math.abs(diferencia))}`}</b>
+          {diferencia !== 0 && (
+            <small className="control-pct">
+              {diferencia > 0 ? 'más caro' : 'más barato'}: {Math.abs(porcentaje(totalReal, totalPublicado)).toLocaleString('es-AR')}%
+            </small>
+          )}
+        </div>
+      </div>
+    ) : null;
+
   if (terminado) {
     return (
       <section className="comprando">
-        <h2>¡Listo! 🎉</h2>
-        <p className="comprando-final">
-          Gastaste <b>{pesos(gastado)}</b>
-          {sup && <> en {sup.nombre}</>}.
+        <h2>Resultado del control</h2>
+        <p className="detalle">
+          {sup?.nombre}
+          {sucursal && ` · ${sucursal.direccion}`} · controlaste {controlados.length} de {items.length} productos.
         </p>
-        {(Object.keys(estado.precios).length > 0 || estado.noHabia.length > 0) && (
-          <p className="detalle">
-            Gracias por avisar lo que no coincidía: quedó registrado y le sirve a otras personas.
-          </p>
+        {comparacion}
+        <p className="comprando-final">
+          {noCoinciden.length === 0
+            ? '¡Todo coincidía con lo publicado! 🙌'
+            : `${noCoinciden.length} ${noCoinciden.length === 1 ? 'producto no coincidía' : 'productos no coincidían'}.`}
+        </p>
+        {noCoinciden.length > 0 && (
+          <p className="detalle">Gracias por avisar: quedó registrado y les sirve a otras personas que buscan esos productos.</p>
         )}
         <div className="comprando-botones">
           <button
             className="boton principal"
+            onClick={() => {
+              reiniciar();
+              onVolver();
+            }}
+          >
+            Listo
+          </button>
+          <button
+            className="boton"
             onClick={() => {
               onVaciar();
               reiniciar();
               onVolver();
             }}
           >
-            Vaciar tu bolsi
-          </button>
-          <button
-            className="boton"
-            onClick={() => {
-              reiniciar();
-              onVolver();
-            }}
-          >
-            Guardar tu bolsi para la próxima
+            Listo y vaciar tu bolsi
           </button>
         </div>
-        <p className="nota-chica">“Guardar” saca los tildes pero deja los productos, para repetir la compra.</p>
       </section>
     );
   }
 
-  const fila = (i: (typeof items)[number]) => (
-    <li key={i.ean} className={'comprando-item' + (i.tildado ? ' tildado' : '')}>
-      <button
-        className="tilde"
-        role="checkbox"
-        aria-checked={i.tildado}
-        aria-label={(i.tildado ? 'Destildar ' : 'Tildar ') + i.p.nombre}
-        disabled={i.noHabia}
-        onClick={() => tildar(i.ean)}
-      >
-        {i.tildado ? '✓' : i.noHabia ? '✕' : ''}
-      </button>
-      <div className="comprando-texto" onClick={() => !i.noHabia && tildar(i.ean)}>
+  const fila = (i: Item) => (
+    <li key={i.ean} className={'control-item' + (i.resultado ? ' ' + i.resultado : '')}>
+      <div className="control-texto">
         <b>
           {i.cantidad > 1 && <span className="comprando-cant">{i.cantidad} ×</span>} {i.p.nombre}
         </b>
-        <small>
-          {i.noHabia ? (
-            <b className="comprando-nohabia">{modo === 'gondola' ? 'No había' : 'No estaba disponible'}</b>
-          ) : i.esperado !== null ? (
+        <span className="control-publicado">
+          {i.publicado !== null ? (
             <>
-              {i.visto !== undefined ? (
-                <>
-                  {enCartel}: <b>{pesos(i.visto)}</b> <s>{pesos(i.esperado)}</s>
-                </>
-              ) : (
-                <>Debería estar a {pesos(i.esperado)}</>
-              )}
+              Publicado: <b>{pesos(i.publicado)}</b>
               {i.cantidad > 1 && ' c/u'}
             </>
-          ) : i.visto !== undefined ? (
-            <>
-              {enCartel}: <b>{pesos(i.visto)}</b>
-            </>
           ) : (
-            <>Sin precio {modo === 'online' ? 'online' : 'de góndola'} en este súper</>
+            <>Sin precio publicado en este súper</>
           )}
-        </small>
+        </span>
+        {i.resultado === 'distinto' && i.real !== null && (
+          <span className="control-real">
+            Real: <b>{pesos(i.real)}</b>
+            {i.publicado !== null && (
+              <>
+                {' '}
+                ({i.real > i.publicado ? '+' : '−'}
+                {pesos(Math.abs(i.real - i.publicado))})
+              </>
+            )}
+          </span>
+        )}
+        {i.resultado === 'sinstock' && <span className="control-real">{gondola ? 'No había stock' : 'No disponible en la web'}</span>}
       </div>
-      <div className="comprando-lado">
-        {i.subtotal !== null && <span className="monto">{pesos(i.subtotal)}</span>}
-        {i.noHabia ? (
-          <button className="enlace" onClick={() => volvioAHaber(i.ean)}>
-            Sí había
-          </button>
-        ) : (
-          editando !== i.ean && (
+
+      <div className="control-botones">
+        {!i.resultado && abierto !== i.ean && (
+          <>
+            {i.publicado !== null && (
+              <button className="control-si" onClick={() => marcar(i.ean, 'coincide')}>
+                ✓ Coincide
+              </button>
+            )}
             <button
-              className="no-coincide"
+              className="control-no"
               onClick={() => {
-                setEditando(i.ean);
+                setAbierto(i.ean);
                 setMotivo('precio');
-                setTextoPrecio(i.visto ? String(i.visto) : '');
+                setTextoPrecio('');
               }}
             >
-              {i.visto !== undefined ? 'Cambiar precio' : i.esperado !== null ? '⚠ ¿No coincide?' : 'Anotar precio'}
+              ✗ {i.publicado !== null ? 'No coincide' : 'Anotar'}
             </button>
-          )
+          </>
+        )}
+        {i.resultado && (
+          <>
+            <span className={'control-marca ' + i.resultado}>
+              {i.resultado === 'coincide' ? '✓ Coincide' : i.resultado === 'distinto' ? '✗ Otro precio' : '✗ No había'}
+            </span>
+            <button className="enlace" onClick={() => marcar(i.ean, null)}>
+              Cambiar
+            </button>
+          </>
         )}
       </div>
-      {editando === i.ean && (
+
+      {abierto === i.ean && (
         <form
           className="comprando-precio"
           onSubmit={(e) => {
             e.preventDefault();
-            if (motivo === 'stock') marcarNoHabia(i.ean, i.esperado);
-            else guardarPrecio(i.ean, i.esperado);
+            enviarNoCoincide(i);
           }}
         >
           <div className="marcas" role="radiogroup" aria-label="¿Qué no coincide?">
-            <button type="button" role="radio" aria-checked={motivo === 'precio'} className={'chip' + (motivo === 'precio' ? ' activa' : '')} onClick={() => setMotivo('precio')}>
-              {modo === 'gondola' ? 'El cartel dice otro precio' : 'En la web está a otro precio'}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={motivo === 'precio'}
+              className={'chip' + (motivo === 'precio' ? ' activa' : '')}
+              onClick={() => setMotivo('precio')}
+            >
+              {gondola ? 'El cartel dice otro precio' : 'En la web está a otro precio'}
             </button>
-            <button type="button" role="radio" aria-checked={motivo === 'stock'} className={'chip' + (motivo === 'stock' ? ' activa' : '')} onClick={() => setMotivo('stock')}>
-              {modo === 'gondola' ? 'No hay stock' : 'No está disponible'}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={motivo === 'stock'}
+              className={'chip' + (motivo === 'stock' ? ' activa' : '')}
+              onClick={() => setMotivo('stock')}
+            >
+              {gondola ? 'No hay stock' : 'No está disponible'}
             </button>
           </div>
           {motivo === 'precio' ? (
             <label>
-              {modo === 'gondola' ? 'Precio del cartel' : 'Precio en la web'}
+              {gondola ? '¿Qué precio dice el cartel?' : '¿Qué precio dice la web?'}
               <input
                 autoFocus
                 className="caja-busqueda"
                 inputMode="decimal"
-                placeholder={i.esperado !== null ? String(i.esperado) : 'Ej: 4500'}
+                placeholder={i.publicado !== null ? String(i.publicado) : 'Ej: 4500'}
                 value={textoPrecio}
                 onChange={(e) => setTextoPrecio(e.target.value)}
               />
             </label>
           ) : (
-            <p className="nota-chica comprando-explica">Lo sacamos de tu total y avisamos que no había.</p>
+            <p className="nota-chica comprando-explica">Avisamos que no había y no lo contamos en el total.</p>
           )}
           <button className="boton principal" type="submit">
             Avisar
           </button>
-          {i.visto !== undefined && motivo === 'precio' && (
-            <button
-              type="button"
-              className="enlace"
-              onClick={() => {
-                borrarPrecio(i.ean);
-                setEditando(null);
-              }}
-            >
-              Borrar precio
-            </button>
-          )}
-          <button type="button" className="enlace" onClick={() => setEditando(null)}>
+          <button type="button" className="enlace" onClick={() => setAbierto(null)}>
             Cancelar
           </button>
-          <p className="nota-chica">
-            Queda registrado como aviso, así otras personas saben que {modo === 'gondola' ? 'en esa sucursal' : 'en la web'} no
-            coincidía.
-          </p>
+          <p className="nota-chica">Queda registrado como aviso, así otras personas saben que no coincidía.</p>
         </form>
       )}
     </li>
   );
+
+  const pendientes = items.filter((i) => !i.resultado);
+  const hechos = items.filter((i) => i.resultado);
 
   return (
     <section className="comprando">
@@ -342,14 +341,20 @@ export function EstoyComprando({
         ← Volver
       </button>
       <h2 className="comprando-titulo">
-        {modo === 'gondola' ? <IconoSuper tamano={28} /> : <IconoOnline tamano={28} />}
-        Estoy comprando
+        {gondola ? <IconoSuper tamano={28} /> : <IconoOnline tamano={28} />}
+        Controlá los precios
       </h2>
+      <p className="control-intro">
+        {gondola
+          ? 'Llevá tu bolsi al súper y fijate si el precio de cada cartel coincide con el que publicamos.'
+          : 'Abrí la web del súper y fijate si cada precio coincide con el que publicamos.'}{' '}
+        Así sabés cuánto vas a pagar de verdad, y si algo no coincide, avisás a otras personas.
+      </p>
 
       <label className="comprando-super">
-        <span>{modo === 'gondola' ? 'En el súper:' : 'En la web de:'}</span>
+        <span>{gondola ? '¿En qué súper estás?' : '¿En qué web estás?'}</span>
         {sup && <Logo super_={sup} tamano={26} />}
-        <select value={superId ?? ''} onChange={(e) => elegirSuper(e.target.value)}>
+        <select value={superId ?? ''} onChange={(e) => setEstado({ ...VACIO, superId: e.target.value })}>
           {opciones.map((t) => (
             <option key={t.superId} value={t.superId}>
               {supers.get(t.superId)?.nombre}
@@ -361,74 +366,53 @@ export function EstoyComprando({
       </label>
       {sucursal && (
         <p className="nota-chica">
-          Precios de la sucursal {sucursal.direccion} ({kilometros(cerca!.km[sucursalIdx!])}). Si estás en otra, pueden
-          cambiar un poco.
+          Comparamos con los precios de la sucursal {sucursal.direccion} ({kilometros(cerca!.km[sucursalIdx!])}). Si estás en
+          otra, pueden cambiar un poco.
         </p>
       )}
 
-      {/* Lo gastado, siempre a la vista */}
       <div className="comprando-resumen">
-        <div>
-          <small>En el changuito</small>
-          <b>{pesos(gastado)}</b>
-        </div>
-        <div className="derecha">
-          <small>Total de la bolsi</small>
-          <b>{pesos(total)}</b>
+        <div className="control-progreso-texto">
+          <b>
+            Controlaste {controlados.length} de {items.length}
+          </b>
+          {noCoinciden.length > 0 && (
+            <small>
+              {noCoinciden.length} no {noCoinciden.length === 1 ? 'coincidía' : 'coincidían'}
+            </small>
+          )}
         </div>
         <div className="comprando-progreso" aria-hidden="true">
-          <span style={{ width: `${(enChanguito.length / items.length) * 100}%` }} />
+          <span style={{ width: `${(controlados.length / items.length) * 100}%` }} />
         </div>
-        <small className="comprando-cuenta">
-          {enChanguito.length} de {items.length} productos
-          {sinPrecio > 0 && ` · ${sinPrecio} sin precio (no suman al total)`}
-          {faltantes.length > 0 && ` · ${faltantes.length} no ${modo === 'gondola' ? 'había' : 'disponible'}`}
-        </small>
+        {comparacion}
       </div>
-
-      <p className="comprando-ayuda">
-        ¿Algo no coincide con lo que ves {modo === 'gondola' ? 'en el cartel de la góndola' : 'en la web del súper'}? Tocá{' '}
-        <b>⚠ ¿No coincide?</b> en el producto y avisás.
-      </p>
 
       {pendientes.length > 0 ? (
         <>
-          <h3>Te falta</h3>
+          <h3>Por controlar ({pendientes.length})</h3>
           <ul className="comprando-lista">{pendientes.map(fila)}</ul>
         </>
       ) : (
-        <p className="comprando-completo">¡Ya tenés todo! 🙌</p>
+        <p className="comprando-completo">¡Controlaste todo! 🙌</p>
       )}
-
-      {faltantes.length > 0 && (
+      {hechos.length > 0 && (
         <>
-          <h3>
-            {modo === 'gondola' ? 'No había' : 'No disponible'} ({faltantes.length})
-          </h3>
-          <ul className="comprando-lista">{faltantes.map(fila)}</ul>
-        </>
-      )}
-
-      {enChanguito.length > 0 && (
-        <>
-          <h3>En el changuito ({enChanguito.length})</h3>
-          <ul className="comprando-lista">{enChanguito.map(fila)}</ul>
+          <h3>Controlados ({hechos.length})</h3>
+          <ul className="comprando-lista">{hechos.map(fila)}</ul>
         </>
       )}
 
       <div className="comprando-botones">
-        <button className="boton principal" onClick={() => setTerminado(true)}>
-          Terminé la compra
+        <button className="boton principal" onClick={() => setTerminado(true)} disabled={controlados.length === 0}>
+          Terminé de controlar
         </button>
-        {(enChanguito.length > 0 || faltantes.length > 0 || Object.keys(estado.precios).length > 0) && (
+        {controlados.length > 0 && (
           <button className="enlace" onClick={reiniciar}>
             Empezar de nuevo
           </button>
         )}
       </div>
-      <p className="nota-chica">
-        ¿Te olvidaste algo? Volvé, agregalo a tu bolsi y seguís desde acá: los tildes quedan guardados en este dispositivo.
-      </p>
     </section>
   );
 }

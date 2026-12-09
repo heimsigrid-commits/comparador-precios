@@ -693,3 +693,47 @@ a.super:hover { text-decoration: underline; }
 .comprando-precio .marcas { flex-basis: 100%; }
 .comprando-explica { flex: 1; min-width: 140px; align-self: center; }
 .tilde:disabled { background: var(--fondo); color: #b3261e; border-color: #e9b8b4; cursor: default; }
+
+/* Controlá los precios */
+.control-intro { font-size: 15px; color: var(--texto); background: var(--modo-suave); border-radius: 12px; padding: 10px 14px; }
+.control-progreso-texto { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-direction: row !important; }
+.control-progreso-texto b { font-family: var(--letra-marca); font-weight: 600; font-size: 18px; }
+.control-progreso-texto small { color: #8a5300 !important; font-weight: 700; }
+.control-totales { grid-column: 1 / -1; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px;
+  flex-direction: row !important; background: var(--superficie); border-radius: 10px; padding: 8px 10px; }
+.control-totales div { display: flex; flex-direction: column; min-width: 0; }
+.control-totales small { color: var(--suave); font-size: 12px; }
+.control-totales b { font-family: var(--letra-marca); font-weight: 600; font-size: 16px !important; color: var(--texto) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.control-totales .mas b { color: #b3261e !important; }
+.control-totales .menos b { color: var(--acento-letra) !important; }
+.control-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center;
+  border: 1px solid var(--borde); border-radius: 12px; padding: 10px 12px; background: var(--superficie); }
+.control-item.coincide { background: var(--super-suave); border-color: color-mix(in srgb, var(--super) 40%, transparent); }
+.control-item.distinto, .control-item.sinstock { background: var(--aviso); border-color: #e3c06a; }
+.control-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.control-texto > b { font-size: 16px; }
+.control-publicado { font-size: 14px; color: var(--suave); }
+.control-publicado b { color: var(--texto); font-family: var(--letra-marca); font-weight: 600; }
+.control-real { font-size: 14px; font-weight: 700; color: #8a5300; }
+.control-botones { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.control-si, .control-no { border-radius: 10px; padding: 9px 12px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.control-si { border: 2px solid var(--super); background: var(--super); color: var(--super-letra); }
+.control-no { border: 2px solid #c98a00; background: var(--aviso); color: var(--texto); }
+.control-marca { font-weight: 700; font-size: 14px; white-space: nowrap; }
+.control-marca.coincide { color: var(--acento-letra); }
+.control-marca.distinto, .control-marca.sinstock { color: #8a5300; }
+.control-item .comprando-precio { grid-column: 1 / -1; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .control-real, :root:not([data-theme='light']) .control-marca.distinto,
+  :root:not([data-theme='light']) .control-marca.sinstock, :root:not([data-theme='light']) .control-progreso-texto small { color: #ffd38a !important; }
+}
+@media (max-width: 600px) {
+  .control-item { grid-template-columns: 1fr; }
+  .control-botones { justify-content: stretch; }
+  .control-si, .control-no { flex: 1; padding: 11px 8px; font-size: 15px; }
+  .control-totales b { font-size: 14px !important; }
+}
+
+.control-totales .control-pct { font-weight: 600; }
+.control-totales .mas .control-pct { color: #b3261e; }
+.control-totales .menos .control-pct { color: var(--acento-letra); }

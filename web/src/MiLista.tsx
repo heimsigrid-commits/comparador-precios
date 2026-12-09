@@ -141,8 +141,12 @@ export function MiLista({
           Ver resultado total
         </button>
         <button className="boton comprar" onClick={onComprar}>
-          <IconoSuper tamano={20} /> Estoy comprando
-          <small>{modo === 'gondola' ? 'tildá lo que vas metiendo en el changuito' : 'tildá lo que vas sumando al carrito'}</small>
+          <IconoSuper tamano={20} /> Controlá los precios
+          <small>
+            {modo === 'gondola'
+              ? 'En el súper: ¿el cartel dice lo mismo que publicamos?'
+              : 'En la web del súper: ¿dice lo mismo que publicamos?'}
+          </small>
         </button>
       </div>
 
