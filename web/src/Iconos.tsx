@@ -42,6 +42,14 @@ const CATEGORIAS: Record<string, ReactNode> = {
       <path d="M15 30h6" fill="none" stroke="#FFFFFF" />
     </>
   ),
+  // Pescado con copo de nieve
+  congelados: (
+    <>
+      <path d="M6 26c6-9 17-11 26-4l8-6v20l-8-6c-9 7-20 5-26-4z" fill={RELLENO} />
+      <circle cx="15" cy="24" r="2" fill="#10231A" stroke="none" />
+      <path d="M36 5v12M30.8 8l10.4 6M30.8 14l10.4-6" fill="none" stroke="#10231A" strokeWidth={2.4} />
+    </>
+  ),
   // Botella
   bebidas: (
     <>

@@ -47,4 +47,8 @@ export const BUSQUEDAS = [
   'jabon liquido', 'esponja', 'bolsas de residuos', 'insecticida', 'desinfectante',
   'toallitas femeninas', 'protector solar', 'afeitadora', 'cepillo de dientes', 'algodon',
   'alimento para perros', 'alimento para gatos',
+  // Congelados (envasados, con código de barras)
+  'congelados', 'merluza', 'pescado', 'hamburguesas', 'medallones', 'nuggets', 'rebozados', 'milanesas de soja',
+  'papas congeladas', 'vegetales congelados', 'pizza congelada', 'empanadas', 'helado', 'pollo congelado',
+  'patitas de pollo', 'salchichas', 'fiambre', 'jamon cocido', 'tapas para empanadas', 'tapas de tarta',
 ];

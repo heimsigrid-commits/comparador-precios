@@ -6,6 +6,7 @@ export const CATEGORIAS = [
   { id: 'desayuno', nombre: 'Desayuno y merienda' },
   { id: 'almacen', nombre: 'Almacén' },
   { id: 'lacteos', nombre: 'Lácteos y frescos' },
+  { id: 'congelados', nombre: 'Congelados' },
   { id: 'bebidas', nombre: 'Bebidas' },
   { id: 'limpieza', nombre: 'Limpieza' },
   { id: 'perfumeria', nombre: 'Perfumería e higiene' },
@@ -18,7 +19,8 @@ const REGLAS = [
   ['limpieza', /limpieza|papel|ropa|lavado|detergente|lavandina|insecticida/],
   ['perfumeria', /perfumeria|capilar|cabello|pelo|oral|dental|bucal|desodorante|higiene|bebe|panal|piel|facial|corporal|belleza/],
   ['desayuno', /desayuno|merienda|infusion|yerba|cafe|\bte\b|galletit|cereal|mermelad|endulz|azucar|golosina/],
-  ['lacteos', /lacteo|leche|yogur|queso|manteca|crema|fresco|tapas|congelad/],
+  ['congelados', /congelad|pescado|marisco|hamburguesa|medallon|rebozad|nugget|helado|papas fritas congel/],
+  ['lacteos', /lacteo|leche|yogur|queso|manteca|crema|fresco|tapas|fiambre|embutido|salchicha/],
   ['almacen', /almacen|pasta|fideo|arroz|harina|aceite|conserva|aderezo|salsa|legumbre|sopa|caldo|condimento/],
 ];
 

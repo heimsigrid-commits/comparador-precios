@@ -239,6 +239,7 @@ a.super:hover { text-decoration: underline; }
 .cat-almacen { --cat: #d4a017; }
 .cat-lacteos { --cat: #4a90d9; }
 .cat-bebidas { --cat: #c0392b; }
+.cat-congelados { --cat: #2f9bd6; }
 .cat-limpieza { --cat: #16a085; }
 .cat-perfumeria { --cat: #8e44ad; }
 .cat-otros { --cat: #7f8c8d; }
