@@ -1,0 +1,37 @@
+// Bienvenida del inicio: qué es Tu Bolsi y cómo se usa, en una mirada.
+interface Props {
+  zona: string;
+  cantidadSupers: number;
+  onEjemplo: (() => void) | null; // null si ya hay productos en la bolsi
+}
+
+export function Bienvenida({ zona, cantidadSupers, onEjemplo }: Props) {
+  return (
+    <section className="bienvenida" aria-labelledby="bienvenida-titulo">
+      <h2 id="bienvenida-titulo">Compará precios de supermercados y encontrá dónde te sale más barata tu compra</h2>
+      <p>
+        Ponemos uno al lado del otro los precios de <b>{cantidadSupers} supermercados</b> de {zona}: los del local
+        (informados a Precios Claros) y los de sus tiendas online.
+      </p>
+      <ol className="bienvenida-pasos">
+        <li>
+          <span aria-hidden="true">1</span>
+          <b>Buscá</b> lo que comprás
+        </li>
+        <li>
+          <span aria-hidden="true">2</span>
+          <b>Agregalo</b> a tu bolsi
+        </li>
+        <li>
+          <span aria-hidden="true">3</span>
+          <b>Mirá</b> qué súper te conviene
+        </li>
+      </ol>
+      {onEjemplo && (
+        <button className="boton ejemplo" onClick={onEjemplo}>
+          ¿Querés verlo andando? <b>Probá con una compra de ejemplo</b>
+        </button>
+      )}
+    </section>
+  );
+}

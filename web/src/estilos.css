@@ -550,17 +550,13 @@ a.super:hover { text-decoration: underline; }
   .contenido { grid-template-columns: 220px minmax(0, 1fr) 360px; }
   .pasos { position: sticky; top: 96px; }
 }
-/* Pantallas medianas y celular: los pasos van arriba, solo en el inicio, en fila */
+/* Pantallas medianas y celular: los pasos van dentro de la bienvenida del inicio */
 @media (max-width: 1359px) {
-  .contenido:not(.en-inicio) .pasos { display: none; }
-  .pasos { grid-column: 1 / -1; }
-  .pasos ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pasos { display: none; }
 }
-@media (max-width: 900px) {
-  .contenido[data-pestana='lista'] .pasos { display: none; }
-  .pasos ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pasos-titulo { display: none; }
-  .pasos button { padding: 6px; }
+/* En pantalla ancha los pasos ya están en la columna izquierda: la bienvenida no los repite */
+@media (min-width: 1360px) {
+  .bienvenida-pasos { display: none !important; }
 }
 
 /* Mi lista */
@@ -588,11 +584,6 @@ a.super:hover { text-decoration: underline; }
   .barra-lista-texto small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
   .barra-lista-ir { font-weight: 700; background: #fff; color: #10231a; border-radius: 999px; padding: 4px 12px; }
   .app { padding-bottom: 96px; }
-}
-@media (max-width: 600px) {
-  .pasos { padding: 8px; }
-  .pasos li:not(.actual) .paso-texto small { display: none; }
-  .paso-texto b { font-size: 13px; }
 }
 
 /* Botón Volver: bien visible */
@@ -790,3 +781,51 @@ a.super:hover { text-decoration: underline; }
   margin: 8px 0; padding: 8px 12px; border-radius: 10px; font-size: 14px;
   background: var(--online-suave); border: 1px solid #f0d48a;
 }
+
+/* ---- Tarjeta resumida: el más barato a la vista, el detalle al tocar ---- */
+.resumen-precio { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--modo-suave); }
+.resumen-mejor { display: flex; align-items: center; gap: 10px; }
+.resumen-mejor > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; }
+.resumen-mejor small { flex-basis: 100%; font-size: 12px; color: var(--suave); font-weight: 600; }
+.resumen-mejor b { font-family: var(--letra-marca); font-weight: 600; font-size: 22px; line-height: 1.1; }
+.resumen-donde { font-weight: 600; }
+.resumen-rango { margin: 6px 0 0; font-size: 13px; color: var(--suave); }
+.resumen-rango .ahorro { font-weight: 700; }
+.ver-precios {
+  display: block; width: 100%; margin-top: 8px; padding: 8px; border: 0; background: none;
+  color: var(--acento-letra); font-weight: 700; font-size: 14px; text-decoration: underline; text-underline-offset: 3px;
+}
+.ver-precios[aria-expanded='true'] { margin-bottom: 4px; }
+
+/* ---- Bienvenida del inicio: qué es Tu Bolsi y cómo se usa ---- */
+.bienvenida {
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px;
+  padding: 18px 20px; margin-bottom: 12px;
+}
+.bienvenida h2 { margin: 0 0 8px; font-family: var(--letra-marca); font-weight: 600; font-size: 24px; line-height: 1.2; }
+.bienvenida > p { margin: 0 0 12px; color: var(--suave); font-size: 15px; line-height: 1.45; }
+.bienvenida-pasos { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bienvenida-pasos li {
+  display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 12px;
+  background: var(--super-suave); font-size: 14px; line-height: 1.25;
+}
+.bienvenida-pasos li span {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--super); color: var(--super-letra); font-weight: 700; font-size: 13px;
+}
+.boton.ejemplo { width: auto; padding: 9px 16px; font-weight: 400; }
+.boton.ejemplo b { font-weight: 700; }
+.contenido.en-inicio .nota-modo { display: none; }
+@media (max-width: 600px) {
+  .bienvenida { padding: 14px; }
+  .bienvenida h2 { font-size: 20px; }
+  .bienvenida > p { font-size: 14px; }
+  .bienvenida-pasos li { padding: 8px; font-size: 13px; }
+  .boton.ejemplo { width: 100%; }
+}
+
+/* Filtro de marcas plegado */
+.filtro-marcas-barra { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.filtro-marcas-barra .chip { cursor: pointer; font-weight: 600; }
+.filtro-marcas-barra .chip.abierto { border-color: var(--super); }
+.filtro-marcas-barra .chip.activa { background: var(--super); border-color: var(--super); color: var(--super-letra); }

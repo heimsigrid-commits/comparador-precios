@@ -1,52 +1,36 @@
-// Guía de 4 pasos: ubicación → súper u online → productos → tu bolsi.
-// En pantallas anchas va en la columna izquierda; en el celular, arriba de las categorías.
-import type { Modo, Ubicacion } from './tipos';
-import { IconoOnline, IconoSuper } from './Iconos';
+// Guía de 3 pasos: el camino principal de Tu Bolsi (buscá → agregá → mirá dónde te conviene).
+// En pantallas anchas va en la columna izquierda y muestra en qué paso está la persona.
+// En pantallas más chicas los pasos van dentro de la bienvenida del inicio (Bienvenida.tsx).
 
 interface Props {
-  ubicacion: Ubicacion | null;
-  modo: Modo;
   cantidadEnLista: number;
-  onUbicacion: () => void;
-  onModo: () => void;
   onBuscar: () => void;
   onLista: () => void;
 }
 
-export function Pasos({ ubicacion, modo, cantidadEnLista, onUbicacion, onModo, onBuscar, onLista }: Props) {
+export function Pasos({ cantidadEnLista, onBuscar, onLista }: Props) {
+  const hay = cantidadEnLista > 0;
   const pasos = [
     {
-      titulo: 'Elegí tu ubicación',
-      detalle: ubicacion ? ubicacion.nombre : 'Para ver los precios de tu zona',
-      hecho: !!ubicacion,
-      accion: onUbicacion,
+      titulo: 'Buscá un producto',
+      detalle: 'Escribilo en el buscador o elegí una categoría',
+      hecho: hay,
+      accion: onBuscar,
     },
     {
-      titulo: '¿En el súper u online?',
-      detalle: (
-        <span className="paso-modo">
-          {modo === 'gondola' ? <IconoSuper tamano={16} /> : <IconoOnline tamano={16} />}
-          {modo === 'gondola' ? 'En el súper' : 'Online'} <u>cambiar</u>
-        </span>
-      ),
-      hecho: true,
-      accion: onModo,
-    },
-    {
-      titulo: 'Elegí los productos',
-      detalle: cantidadEnLista > 0 ? `${cantidadEnLista} en tu bolsi` : 'Buscalos y tocá “Agregar”',
-      hecho: cantidadEnLista > 0,
+      titulo: 'Agregalo a tu bolsi',
+      detalle: hay ? `${cantidadEnLista} ${cantidadEnLista === 1 ? 'producto' : 'productos'} en tu bolsi` : 'Tocá “+ Agregar a tu bolsi”',
+      hecho: hay,
       accion: onBuscar,
     },
     {
       titulo: 'Mirá dónde te conviene',
-      detalle: cantidadEnLista > 0 ? 'Ver tu bolsi' : 'Te decimos qué súper sale más barato',
+      detalle: 'Te decimos qué súper sale más barato todo junto',
       hecho: false,
       accion: onLista,
     },
   ];
-  // El paso actual es el primero sin hacer (la ubicación es opcional: si no la eligió, seguimos igual)
-  const actual = cantidadEnLista > 0 ? 3 : 2;
+  const actual = hay ? 2 : 0;
 
   return (
     <nav className="pasos" aria-label="Cómo usar Tu Bolsi">

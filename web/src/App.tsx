@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import type { DatosBase, DatosZona, Lista, Modo, Ubicacion as TUbicacion } from './tipos';
-import { buscar, calcularCercania, calcularLista, claveMarca, indexar, marcasDe, pesos, precioMinimo, unirZona, zonaDeUbicacion } from './logica';
+import { buscar, calcularCercania, calcularLista, claveMarca, indexar, marcasDe, normalizar, pesos, precioMinimo, precioSegun, unirZona, zonaDeUbicacion } from './logica';
 import { FiltroMarcas } from './FiltroMarcas';
 import { TarjetaProducto } from './TarjetaProducto';
 import { MiLista } from './MiLista';
@@ -11,6 +11,7 @@ import { Info } from './Info';
 import { Marca } from './Marca';
 import { Sugerir } from './Sugerir';
 import { Pasos } from './Pasos';
+import { Bienvenida } from './Bienvenida';
 import { EstoyComprando } from './EstoyComprando';
 import { IconoCategoria, IconoOnline, IconoSuper, IconoBolsa } from './Iconos';
 import { guardarPreferencias, leerPreferencias, leerResumenAvisos, supabase, type ResumenAviso } from './supabase';
@@ -79,6 +80,7 @@ export function App() {
   const [vista, setVista] = useState<Vista>('principal');
   const [marca, setMarca] = useState<string | null>(null);
   const [orden, setOrden] = useState<Orden>('comparados');
+  const [verMarcas, setVerMarcas] = useState(false); // filtro de marcas plegado hasta que la persona lo abre
   // Avisos de la gente ("el precio era otro") de los últimos 30 días
   const [avisos, setAvisos] = useState<Map<string, ResumenAviso[]> | null>(null);
   const cargarAvisos = () =>
@@ -244,6 +246,7 @@ export function App() {
   useEffect(() => {
     setLimite(40);
     setMarca(null);
+    setVerMarcas(false);
   }, [consulta, categoria]);
   useEffect(() => setLimite(40), [marca, orden]);
 
@@ -308,6 +311,27 @@ export function App() {
     void el.offsetWidth; // reinicia la animación
     el.classList.add('resaltado');
   };
+  // Compra de ejemplo: 6 productos de todos los días, los que están en más supermercados
+  const cargarEjemplo = () => {
+    const nueva: Lista = {};
+    for (const t of ['yerba', 'leche entera', 'fideos', 'aceite de girasol', 'arroz', 'azucar']) {
+      const inicio = normalizar(t.split(' ')[0]);
+      let mejor: string | null = null;
+      let max = 0;
+      for (const p of buscar(indice, t, null, 400)) {
+        if (p.porKilo || !normalizar(p.nombre).startsWith(inicio)) continue;
+        const n = Object.values(p.precios).filter((i) => precioSegun(i, modo, cerca) !== null).length;
+        if (n > max) {
+          max = n;
+          mejor = p.ean;
+        }
+      }
+      if (mejor) nueva[mejor] = 1;
+    }
+    setLista(nueva);
+    irALista();
+  };
+
   const irALista = () => {
     setPestana('lista');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -436,14 +460,7 @@ export function App() {
       {datos && vista === 'principal' && (
         <main className={'contenido' + (consulta.trim() === '' && !categoria ? ' en-inicio' : '')} data-pestana={pestana}>
           <Pasos
-            ubicacion={ubicacion}
-            modo={modo}
             cantidadEnLista={cantidadEnLista}
-            onUbicacion={() => irA('ubicacion')}
-            onModo={() => {
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-              resaltar(selectorModo.current);
-            }}
             onBuscar={() => {
               setPestana('buscar');
               cajaBusqueda.current?.focus();
@@ -452,6 +469,13 @@ export function App() {
             onLista={irALista}
           />
           <section className="buscador" ref={seccionBuscador}>
+            {consulta.trim() === '' && !categoria && (
+              <Bienvenida
+                zona={datos.zona.nombre}
+                cantidadSupers={datos.supermercados.length}
+                onEjemplo={cantidadEnLista === 0 ? cargarEjemplo : null}
+              />
+            )}
             <div className="barra-busqueda">
               {(consulta.trim() !== '' || categoria) && (
                 <button type="button" className="volver-categorias" onClick={verCategorias} title="Volver a todas las categorías">
@@ -497,7 +521,7 @@ export function App() {
 
             {consulta.trim() === '' && !categoria ? (
               <div className="inicio">
-                <h2>Categorías</h2>
+                <h2>O elegí una categoría</h2>
                 <div className="categorias">
                   {datos.categorias.map((c) => (
                     <button key={c.id} className={`categoria cat-${c.id}`} onClick={() => setCategoria(c.id)}>
@@ -530,13 +554,38 @@ export function App() {
                   <label className="orden">
                     Ordenar:
                     <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)}>
-                      <option value="comparados">En más supermercados</option>
+                      <option value="comparados">Más comparados</option>
                       <option value="precio">Más baratos primero</option>
                     </select>
                   </label>
                 </div>
                 {marcas.length > 1 && (
-                  <FiltroMarcas key={consulta + '|' + (categoria ?? '')} marcas={marcas} marca={marca} onElegir={setMarca} />
+                  <div className="filtro-marcas-barra">
+                    <button
+                      type="button"
+                      className={'chip' + (verMarcas ? ' abierto' : '')}
+                      aria-expanded={verMarcas}
+                      onClick={() => setVerMarcas(!verMarcas)}
+                    >
+                      Filtrar por marca ({marcas.length}) {verMarcas ? '▴' : '▾'}
+                    </button>
+                    {marca && (
+                      <button type="button" className="chip activa" onClick={() => setMarca(null)} title="Sacar el filtro de marca">
+                        {marcas.find((m) => m.clave === marca)?.nombre} ✕
+                      </button>
+                    )}
+                  </div>
+                )}
+                {marcas.length > 1 && verMarcas && (
+                  <FiltroMarcas
+                    key={consulta + '|' + (categoria ?? '')}
+                    marcas={marcas}
+                    marca={marca}
+                    onElegir={(m) => {
+                      setMarca(m);
+                      setVerMarcas(false);
+                    }}
+                  />
                 )}
                 {resultados.map((p) => (
                   <TarjetaProducto

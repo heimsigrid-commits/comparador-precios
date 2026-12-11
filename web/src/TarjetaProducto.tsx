@@ -60,6 +60,13 @@ export function TarjetaProducto({
   const paso = pasoCantidad(producto);
   const kg = porKilo ? ' /kg' : '';
   const [verNombres, setVerNombres] = useState(false);
+  // La tarjeta se muestra resumida (el más barato y la diferencia); el detalle de cada súper se abre al tocar
+  const [abierta, setAbierta] = useState(false);
+  const mejor = conPrecio[0];
+  const superMejor = mejor ? supers.get(mejor.superId) : undefined;
+  const sucMejor = mejor && modo === 'gondola' ? gondolaCerca(mejor.info.gondola, cerca) : null;
+  const filaElegido = elegido && mejor && elegido !== mejor.superId ? conPrecio.find((f) => f.superId === elegido) : undefined;
+  const nombreModo = modo === 'gondola' ? 'en el súper' : 'online';
 
   return (
     <article className="tarjeta">
@@ -87,16 +94,56 @@ export function TarjetaProducto({
             {producto.marca && <span>{producto.marca} · </span>}
             {porKilo && <span>Precio por kilo · </span>}
             {conPrecio.length === 0
-              ? `Sin precio ${modo === 'online' ? 'online' : 'de góndola'}`
+              ? `Sin precio ${nombreModo}`
               : conPrecio.length === 1
                 ? `En 1 supermercado`
                 : `En ${conPrecio.length} supermercados`}
-            {conPrecio.length > 1 && masCaro > masBarato && (
-              <span className="ahorro"> · hasta {pesos(masCaro - masBarato)} de diferencia</span>
-            )}
           </p>
         </div>
       </div>
+
+      {/* Resumen: lo que la persona necesita para decidir de un vistazo */}
+      {mejor && superMejor ? (
+        <div className="resumen-precio">
+          <div className="resumen-mejor">
+            <Logo super_={superMejor} />
+            <span>
+              <small>{conPrecio.length > 1 ? `Más barato ${nombreModo}` : `Precio ${nombreModo}`}</small>
+              <b>
+                {pesos(mejor.precio!)}
+                {kg && <small className="por-kg">{kg}</small>}
+              </b>{' '}
+              <span className="resumen-donde">
+                en {superMejor.nombre}
+                {sucMejor && ` · a ${kilometros(sucMejor.km)}`}
+              </span>
+            </span>
+          </div>
+          {conPrecio.length > 1 && masCaro > masBarato && (
+            <p className="resumen-rango">
+              En el más caro sale {pesos(masCaro)}: <b className="ahorro">{pesos(masCaro - masBarato)} de diferencia</b>
+            </p>
+          )}
+          {filaElegido && (
+            <p className="resumen-rango">
+              En {supers.get(filaElegido.superId)?.nombre} (tu súper): {pesos(filaElegido.precio!)}
+            </p>
+          )}
+          {porKilo && <p className="resumen-rango">Precio por kilo: cada súper vende su propio corte o variedad.</p>}
+        </div>
+      ) : (
+        <p className="resumen-rango">
+          No tenemos precio {nombreModo} de este producto.{' '}
+          {modo === 'gondola' ? 'Probá con «Online» arriba.' : 'Probá con «En el súper» arriba.'}
+        </p>
+      )}
+
+      <button type="button" className="ver-precios" aria-expanded={abierta} onClick={() => setAbierta(!abierta)}>
+        {abierta ? 'Ocultar precios ▴' : `Comparar los ${filas.length} supermercados ▾`}
+      </button>
+
+      {abierta && (
+        <>
 
       {porKilo && (
         <div className="nota-kilo">
@@ -146,9 +193,7 @@ export function TarjetaProducto({
               </a>
               <div className="barra-pista">
                 {sinDato ? (
-                  <span className="barra-aviso">
-                    Sin precio {modo === 'online' ? 'online' : 'de góndola'}
-                  </span>
+                  <span className="barra-aviso">Sin precio {nombreModo}</span>
                 ) : (
                   <div className="barra" style={{ width: `${(f.precio! / masCaro) * 100}%` }}>
                     {esMejor && <span className="barra-marca">Más barato</span>}
@@ -235,6 +280,9 @@ export function TarjetaProducto({
         })}
       </ul>
 
+        </>
+      )}
+
       {avisando && (
         <AvisoPrecio
           producto={producto}
@@ -248,7 +296,7 @@ export function TarjetaProducto({
       )}
 
       <div className="acciones">
-        {!avisando && (
+        {abierta && !avisando && (
           <button className="enlace avisar" onClick={() => setAvisando(true)}>
             {modo === 'gondola' ? '¿Fuiste y era otro precio?' : '¿El precio no era así?'}
           </button>
