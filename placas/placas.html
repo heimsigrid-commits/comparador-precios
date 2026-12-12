@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Placas Tu Bolsi</title>
+<!-- Placas para Instagram y Facebook. Cada <section class="placa"> se exporta como PNG con exportar.cjs.
+     Para cambiar un texto: editalo acá y volvé a exportar. Sin nombres de supermercados ni de bancos. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --acento: #0E9F6E; --acento-texto: #10231A; --acento-letra: #0B7A55; --resaltador: #FFC93C;
+    --texto: #10231A; --suave: #3B4F45; --fondo: #F4F6F3; --superficie: #FFFFFF; --borde: #DCE3DE;
+    --super: #0B7A55; --super-suave: #E1F4EB; --online-suave: #FFF1C9;
+    --letra-marca: 'Fredoka', sans-serif; --letra-texto: 'Nunito Sans', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ccc; font-family: var(--letra-texto); color: var(--texto); }
+  .placa { width: 1080px; height: 1350px; position: relative; overflow: hidden; background: var(--fondo);
+    padding: 96px 90px; display: flex; flex-direction: column; margin: 0 0 40px; }
+  .placa.historia { height: 1920px; padding: 220px 90px; }
+  .placa.perfil { width: 1080px; height: 1080px; padding: 0; background: var(--acento); align-items: center; justify-content: center; }
+  h1, h2 { font-family: var(--letra-marca); font-weight: 600; margin: 0; letter-spacing: -0.01em; line-height: 1.08; }
+  h2 { font-size: 84px; }
+  p { margin: 0; }
+  .grande { font-size: 44px; line-height: 1.35; }
+  .medio { font-size: 36px; line-height: 1.4; }
+  .suave { color: var(--suave); }
+  .marca { display: flex; align-items: center; gap: 22px; }
+  .marca .palabra { font-family: var(--letra-marca); font-weight: 600; font-size: 52px; line-height: 1; }
+  .palabra .tu { color: var(--acento-letra); }
+  .pie { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 30px; font-weight: 700; }
+  .pie .web { color: var(--acento-letra); }
+  .pie .pagina { color: var(--suave); font-weight: 600; }
+  .resaltado { background: var(--resaltador); color: var(--acento-texto); padding: 0 .18em; border-radius: .18em; }
+  .verde { color: var(--acento-letra); }
+  .tarjeta { background: var(--superficie); border: 3px solid var(--borde); border-radius: 36px; padding: 44px; }
+  .chip { display: inline-block; font-weight: 700; font-size: 28px; padding: 10px 24px; border-radius: 999px;
+    background: var(--super-suave); color: var(--acento-letra); }
+
+  /* 1. Portada */
+  .portada h1 { font-size: 104px; margin-top: 90px; }
+  .portada .grande { margin-top: 44px; max-width: 860px; }
+  .portada .franja { position: absolute; left: 0; right: 0; bottom: 0; height: 330px; background: var(--acento); }
+  .portada .pie { position: relative; z-index: 1; color: var(--acento-texto); }
+  .portada .pie .web { color: var(--acento-texto); font-size: 40px; }
+  .portada .pie .pagina { color: var(--acento-texto); }
+
+  /* 2. Qué es */
+  .que-es h2 { margin-top: 70px; }
+  .que-es .grande { margin-top: 48px; }
+  .zonas { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 56px; }
+
+  /* 3. Fuentes */
+  .fuentes h2 { margin-top: 60px; }
+  .fuentes .lista { display: grid; gap: 34px; margin-top: 56px; }
+  .fuente { display: flex; gap: 34px; align-items: flex-start; }
+  .fuente .icono { flex: none; width: 112px; height: 112px; border-radius: 30px; background: var(--super-suave); display: grid; place-items: center; }
+  .fuente h3 { font-family: var(--letra-marca); font-weight: 600; font-size: 46px; margin: 0 0 10px; }
+  .fuente p { font-size: 32px; line-height: 1.4; color: var(--suave); }
+  .actualiza { margin-top: 48px; font-size: 34px; font-weight: 700; }
+
+  /* 4. Cómo funciona */
+  .como h2 { margin-top: 60px; }
+  .pasos { display: grid; gap: 30px; margin-top: 60px; }
+  .paso { display: flex; align-items: center; gap: 36px; }
+  .paso .numero { flex: none; width: 120px; height: 120px; border-radius: 50%; background: var(--acento); color: var(--acento-texto);
+    font-family: var(--letra-marca); font-weight: 600; font-size: 64px; display: grid; place-items: center; }
+  .paso h3 { font-family: var(--letra-marca); font-weight: 600; font-size: 54px; margin: 0 0 6px; }
+  .paso p { font-size: 32px; color: var(--suave); line-height: 1.35; }
+
+  /* 5. Qué te muestra */
+  .muestra h2 { margin-top: 50px; font-size: 76px; }
+  .ejemplo { margin-top: 48px; padding: 36px; }
+  .ejemplo .titulo { font-size: 26px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
+  .gana { margin-top: 18px; background: var(--super-suave); border-radius: 24px; padding: 26px 30px; }
+  .gana small { font-size: 26px; color: var(--suave); }
+  .gana .nombre { font-family: var(--letra-marca); font-weight: 600; font-size: 50px; }
+  .gana .total { font-size: 30px; margin-top: 4px; }
+  .fila { display: flex; align-items: center; gap: 20px; padding: 16px 6px; font-size: 32px; }
+  .fila + .fila { border-top: 2px solid var(--borde); }
+  .fila .logo { width: 48px; height: 48px; border-radius: 12px; background: var(--borde); flex: none; }
+  .fila b { font-family: var(--letra-marca); font-weight: 600; margin-left: auto; }
+  .fila .mas { color: var(--suave); font-size: 26px; }
+  .fila.primero { background: var(--super-suave); border-radius: 16px; }
+  .ilustrativo { margin-top: 14px; font-size: 24px; color: var(--suave); text-align: right; }
+  .puntos { margin: 40px 0 0; padding: 0; list-style: none; display: grid; gap: 18px; font-size: 34px; }
+  .puntos li { display: flex; gap: 18px; }
+  .puntos li::before { content: ''; flex: none; width: 22px; height: 22px; margin-top: 14px; border-radius: 50%; background: var(--resaltador); border: 4px solid var(--acento-texto); }
+
+  /* 6. Confianza */
+  .confianza { background: var(--acento-texto); color: #fff; }
+  .confianza h2 { margin-top: 90px; font-size: 92px; }
+  .confianza h2 .amarillo { color: var(--resaltador); }
+  .confianza .puntos { margin-top: 70px; gap: 34px; font-size: 38px; }
+  .confianza .puntos li::before { border-color: var(--resaltador); background: transparent; }
+  .confianza .palabra .tu { color: #5fd3a6; }
+  .confianza .pie .web { color: var(--resaltador); }
+  .confianza .pie .pagina { color: #b9c9c0; }
+
+  /* 7. Cierre e historia */
+  .cierre { background: var(--acento); color: var(--acento-texto); align-items: center; text-align: center; justify-content: center; }
+  .cierre h2 { font-size: 110px; margin-top: 50px; }
+  .cierre .grande { margin-top: 34px; }
+  .cierre .boton { margin-top: 64px; background: var(--superficie); border-radius: 999px; padding: 30px 64px;
+    font-family: var(--letra-marca); font-weight: 600; font-size: 64px; color: var(--acento-texto); }
+  .cierre .nota { margin-top: 40px; font-size: 32px; font-weight: 700; }
+  .historia .boton { font-size: 72px; }
+</style>
+</head>
+<body>
+
+<!-- Símbolos: copias exactas de web/public/marca/tubolsi-simbolo.svg y tubolsi-simbolo-blanco.svg (este va sobre fondo verde) -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="simbolo" viewBox="0 0 150 150"><rect width="150" height="150" rx="36" fill="#0E9F6E"/><g transform="translate(-5 -6)" stroke="#10231A" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="20" y="63" width="14" height="38" rx="4" fill="#FFC93C"/><path d="M47 58 H99 A9.5 9.5 0 0 1 99 77 H79 A7 7 0 0 1 79 91 A7 7 0 0 1 74 105 H46 A14 14 0 0 1 32 91 V73 A15 15 0 0 1 47 58 Z" fill="#FFFFFF"/><path d="M41 86 Q55 81 70 85" fill="none" stroke-width="4"/><circle cx="127" cy="67" r="17" fill="#FFC93C" stroke-width="4.5"/><path transform="translate(9 2.5)" d="M123.5 58.5c-1.2-1.6-3.2-2.6-5.5-2.6-3.3 0-5.6 1.8-5.6 4.4 0 2.7 2.4 3.6 5.6 4.3 3.4.8 5.9 1.8 5.9 4.7 0 2.7-2.6 4.6-6 4.6-2.6 0-4.8-1.1-6-3M118 52.5v3.4M118 73.4v3.4" fill="none" stroke-width="3"/></g></symbol>
+  <symbol id="simbolo-blanco" viewBox="0 0 150 150"><rect width="150" height="150" rx="36" fill="#FFFFFF"/><g transform="translate(-5 -6)" stroke="#10231A" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><rect x="20" y="63" width="14" height="38" rx="4" fill="#0E9F6E"/><path d="M47 58 H99 A9.5 9.5 0 0 1 99 77 H79 A7 7 0 0 1 79 91 A7 7 0 0 1 74 105 H46 A14 14 0 0 1 32 91 V73 A15 15 0 0 1 47 58 Z" fill="#FFFFFF"/><path d="M41 86 Q55 81 70 85" fill="none" stroke-width="4"/><circle cx="127" cy="67" r="17" fill="#FFC93C" stroke-width="4.5"/><path transform="translate(9 2.5)" d="M123.5 58.5c-1.2-1.6-3.2-2.6-5.5-2.6-3.3 0-5.6 1.8-5.6 4.4 0 2.7 2.4 3.6 5.6 4.3 3.4.8 5.9 1.8 5.9 4.7 0 2.7-2.6 4.6-6 4.6-2.6 0-4.8-1.1-6-3M118 52.5v3.4M118 73.4v3.4" fill="none" stroke-width="3"/></g></symbol>
+</svg>
+
+<!-- 1. Portada -->
+<section class="placa portada" id="01-portada">
+  <div class="marca"><svg width="120" height="120"><use href="#simbolo"/></svg><span class="palabra" style="font-size:76px"><span class="tu">tu</span> bolsi</span></div>
+  <h1>¿Dónde te sale más barata <span class="resaltado">tu compra</span>?</h1>
+  <p class="grande suave">Compará los precios de los supermercados en un solo lugar. Gratis y con datos oficiales.</p>
+  <div class="franja"></div>
+  <div class="pie"><span class="web">tubolsi.ar</span><span class="pagina">Deslizá →</span></div>
+</section>
+
+<!-- 2. Qué es -->
+<section class="placa que-es" id="02-que-es">
+  <div class="marca"><svg width="72" height="72"><use href="#simbolo"/></svg><span class="palabra"><span class="tu">tu</span> bolsi</span></div>
+  <h2>¿Qué es <span class="verde">Tu Bolsi</span>?</h2>
+  <p class="grande">Una herramienta <b>gratuita y abierta a todo el mundo</b> que pone uno al lado del otro los precios de <b>10 supermercados</b>.</p>
+  <p class="grande suave" style="margin-top:36px">Armás tu lista y te decimos en qué súper te sale más barato <b>todo junto</b>.</p>
+  <div class="zonas"><span class="chip">La Plata</span><span class="chip">CABA</span><span class="chip">Conurbano</span></div>
+  <div class="pie"><span class="web">tubolsi.ar</span><span class="pagina">2 / 7</span></div>
+</section>
+
+<!-- 3. De dónde salen los precios -->
+<section class="placa fuentes" id="03-fuentes">
+  <div class="marca"><svg width="72" height="72"><use href="#simbolo"/></svg><span class="palabra"><span class="tu">tu</span> bolsi</span></div>
+  <h2>¿De dónde salen los precios?</h2>
+  <div class="lista">
+    <div class="fuente">
+      <div class="icono"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#0B7A55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10M19 21V10M9 21v-6h6v6M2 10l10-6 10 6"/></svg></div>
+      <div><h3>Precios Claros</h3><p>El sistema oficial del Gobierno nacional donde las grandes cadenas informan todos los días el precio de cada producto <b>en cada sucursal</b>.</p></div>
+    </div>
+    <div class="fuente">
+      <div class="icono"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#0B7A55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></div>
+      <div><h3>Tiendas online</h3><p>El precio que cada supermercado publica en su propia web, el mismo que ves si entrás a comprar.</p></div>
+    </div>
+  </div>
+  <p class="actualiza"><span class="resaltado">Se actualiza todos los días.</span></p>
+  <div class="pie"><span class="web">tubolsi.ar</span><span class="pagina">3 / 7</span></div>
+</section>
+
+<!-- 4. Cómo funciona -->
+<section class="placa como" id="04-como-funciona">
+  <div class="marca"><svg width="72" height="72"><use href="#simbolo"/></svg><span class="palabra"><span class="tu">tu</span> bolsi</span></div>
+  <h2>Cómo funciona</h2>
+  <div class="pasos">
+    <div class="paso"><span class="numero">1</span><div><h3>Buscá</h3><p>lo que comprás siempre: yerba, leche, fideos…</p></div></div>
+    <div class="paso"><span class="numero">2</span><div><h3>Agregalo a tu bolsi</h3><p>con un toque, y elegí cuántos llevás.</p></div></div>
+    <div class="paso"><span class="numero">3</span><div><h3>Ver tu bolsi</h3><p>y mirá en qué súper te sale más barato todo junto.</p></div></div>
+  </div>
+  <p class="medio suave" style="margin-top:56px">Elegí si comprás <b>en el súper</b> o <b>online</b>, y tu ubicación para ver la sucursal más cercana.</p>
+  <div class="pie"><span class="web">tubolsi.ar</span><span class="pagina">4 / 7</span></div>
+</section>
+
+<!-- 5. Qué te muestra -->
+<section class="placa muestra" id="05-que-te-muestra">
+  <div class="marca"><svg width="72" height="72"><use href="#simbolo"/></svg><span class="palabra"><span class="tu">tu</span> bolsi</span></div>
+  <h2>Tu bolsi te pasa el dato</h2>
+  <div class="tarjeta ejemplo">
+    <p class="titulo">¿Dónde te conviene? · 6 productos</p>
+    <div class="gana"><small>Te conviene ir a</small><div class="nombre">Súper A</div><p class="total">Total: <b>$ 22.124</b> · ahorrás <b>$ 367</b> frente al segundo</p></div>
+    <div class="fila primero"><span class="logo"></span>Súper A<b>$ 22.124</b></div>
+    <div class="fila"><span class="logo"></span>Súper B <span class="mas">+$ 367</span><b>$ 22.491</b></div>
+    <div class="fila"><span class="logo"></span>Súper C <span class="mas">+$ 570</span><b>$ 22.694</b></div>
+  </div>
+  <p class="ilustrativo">Ejemplo ilustrativo</p>
+  <ul class="puntos">
+    <li>Las promos del súper ya vienen aplicadas.</li>
+    <li>Qué días hay descuentos para tu compra.</li>
+  </ul>
+  <div class="pie"><span class="web">tubolsi.ar</span><span class="pagina">5 / 7</span></div>
+</section>
+
+<!-- 6. Confianza -->
+<section class="placa confianza" id="06-confianza">
+  <div class="marca"><svg width="72" height="72"><use href="#simbolo"/></svg><span class="palabra"><span class="tu">tu</span> bolsi</span></div>
+  <h2>Nadie paga por <span class="amarillo">aparecer primero</span>.</h2>
+  <ul class="puntos">
+    <li>Ordenamos solo por precio.</li>
+    <li>Usamos datos públicos y te mostramos de dónde sale cada uno.</li>
+    <li>Si un precio no coincide con el del cartel, nos avisás y lo ven todos.</li>
+  </ul>
+  <div class="pie"><span class="web">tubolsi.ar</span><span class="pagina">6 / 7</span></div>
+</section>
+
+<!-- 7. Cierre -->
+<section class="placa cierre" id="07-cierre">
+  <svg width="220" height="220"><use href="#simbolo-blanco"/></svg>
+  <h2>Un toque y comparás.</h2>
+  <p class="grande">Cuidá tu bolsi.</p>
+  <span class="boton">tubolsi.ar</span>
+  <p class="nota">Gratis · sin registrarte</p>
+</section>
+
+<!-- Historia (1080 × 1920) -->
+<section class="placa cierre historia" id="08-historia">
+  <svg width="260" height="260"><use href="#simbolo-blanco"/></svg>
+  <h2>¿Dónde te sale más barata tu compra?</h2>
+  <p class="grande">Compará los precios de 10 supermercados en un solo lugar, con datos oficiales.</p>
+  <span class="boton">tubolsi.ar</span>
+  <p class="nota">Un toque y comparás.</p>
+</section>
+
+<!-- Foto de perfil (1080 × 1080): Instagram la recorta en círculo -->
+<section class="placa perfil" id="09-foto-perfil">
+  <svg width="760" height="760"><use href="#simbolo"/></svg>
+</section>
+
+</body>
+</html>
