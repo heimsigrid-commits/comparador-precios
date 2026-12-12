@@ -473,7 +473,8 @@ export function App() {
               <Bienvenida
                 zona={datos.zona.nombre}
                 cantidadSupers={datos.supermercados.length}
-                onEjemplo={cantidadEnLista === 0 ? cargarEjemplo : null}
+                onInfo={() => irA('info')}
+                  onEjemplo={cantidadEnLista === 0 ? cargarEjemplo : null}
               />
             )}
             <div className="barra-busqueda">

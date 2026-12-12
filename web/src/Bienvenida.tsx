@@ -3,15 +3,20 @@ interface Props {
   zona: string;
   cantidadSupers: number;
   onEjemplo: (() => void) | null; // null si ya hay productos en la bolsi
+  onInfo: () => void; // abre «¿De dónde salen los precios?»
 }
 
-export function Bienvenida({ zona, cantidadSupers, onEjemplo }: Props) {
+export function Bienvenida({ zona, cantidadSupers, onEjemplo, onInfo }: Props) {
   return (
     <section className="bienvenida" aria-labelledby="bienvenida-titulo">
       <h2 id="bienvenida-titulo">Compará precios de supermercados y encontrá dónde te sale más barata tu compra</h2>
       <p>
         Ponemos uno al lado del otro los precios de <b>{cantidadSupers} supermercados</b> de {zona}: los del local
-        (informados a Precios Claros) y los de sus tiendas online.
+        (informados a{' '}
+        <button type="button" className="enlace" onClick={onInfo}>
+          Precios Claros
+        </button>
+        ) y los de sus tiendas online.
       </p>
       <ol className="bienvenida-pasos">
         <li>

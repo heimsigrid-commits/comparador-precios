@@ -307,11 +307,21 @@ export function TarjetaProducto({
           </button>
         ) : (
           <div className="contador" aria-label="Cantidad en tu bolsi">
-            <button onClick={() => onCambiarCantidad(producto.ean, cantidad - paso)} aria-label={porKilo ? 'Quitar medio kilo' : 'Quitar uno'}>
+            <button
+              onClick={() => onCambiarCantidad(producto.ean, cantidad - paso)}
+              aria-label={porKilo ? 'Quitar medio kilo' : 'Quitar uno'}
+              title={porKilo ? 'Quitar medio kilo' : cantidad > 1 ? 'Quitar una unidad' : 'Sacar de tu bolsi'}
+            >
               −
             </button>
-            <span>{textoCantidad(producto, cantidad)} en tu bolsi</span>
-            <button onClick={() => onCambiarCantidad(producto.ean, cantidad + paso)} aria-label={porKilo ? 'Agregar medio kilo' : 'Agregar uno'}>
+            <span>
+              {porKilo ? textoCantidad(producto, cantidad) : `${cantidad} ${cantidad === 1 ? 'unidad' : 'unidades'}`} en tu bolsi
+            </span>
+            <button
+              onClick={() => onCambiarCantidad(producto.ean, cantidad + paso)}
+              aria-label={porKilo ? 'Agregar medio kilo' : 'Agregar uno'}
+              title={porKilo ? 'Sumar medio kilo' : 'Sumar otra unidad'}
+            >
               +
             </button>
           </div>

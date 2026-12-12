@@ -829,3 +829,4 @@ a.super:hover { text-decoration: underline; }
 .filtro-marcas-barra .chip { cursor: pointer; font-weight: 600; }
 .filtro-marcas-barra .chip.abierto { border-color: var(--super); }
 .filtro-marcas-barra .chip.activa { background: var(--super); border-color: var(--super); color: var(--super-letra); }
+.bienvenida p .enlace { font: inherit; color: var(--acento-letra); text-decoration: underline; padding: 0; }
