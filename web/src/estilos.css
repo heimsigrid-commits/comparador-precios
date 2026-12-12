@@ -858,3 +858,5 @@ a.super:hover { text-decoration: underline; }
   .resumen .grafico { display: none; }
 }
 .ver-todos { display: block; margin: 6px 0 0; font-size: 14px; }
+.barra-lista-ir { white-space: nowrap; }
+@media (max-width: 360px) { .barra-lista-texto small { white-space: normal; } }

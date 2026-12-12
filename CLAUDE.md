@@ -48,7 +48,7 @@ Se aplican con `--modo`, `--modo-letra` y `--modo-suave`, que cambian solos seg�
 
 - el botón elegido y el borde del recuadro «¿Cómo vas a comprar?»;
 - la barra del más barato y la etiqueta del precio de cada producto;
-- la recomendación y el total de «Tu bolsi», el botón «Ver resultado total», el recuadro «Controlá los precios» y la barra de abajo en el celular.
+- la recomendación y el total de «Tu bolsi», el botón «Ver comparación completa», el recuadro «Controlá los precios» y la barra de abajo en el celular.
 
 Todo lo nuevo que dependa del modo tiene que usar esas variables, no un verde o un amarillo fijo.
 - Nada de degradés ni sombras fuertes: la marca es plana.

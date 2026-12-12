@@ -29,7 +29,7 @@ export function Info({ datos, onVolver }: Props) {
       </p>
       <p className="nota-chica">Última actualización: {fecha(datos.generado, true)}</p>
 
-      <h3>Precio en el súper (góndola)</h3>
+      <h3>Precio en el súper</h3>
       <p>
         Sale de <b>Precios Claros</b>, el sistema del Gobierno nacional donde las grandes cadenas están obligadas a
         informar todos los días el precio de cada producto en cada una de sus sucursales. Es una fuente oficial y pública,

@@ -248,7 +248,7 @@ export function MiLista({
       {/* 3. Qué hacer después */}
       <div className="lista-acciones">
         <button className="boton principal" onClick={onVerResumen}>
-          Ver resultado total
+          Ver comparación completa
         </button>
         <button className="enlace controlar" onClick={onComprar}>
           <IconoSuper tamano={18} />

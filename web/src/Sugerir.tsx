@@ -75,7 +75,7 @@ export function Sugerir({ onVolver }: Props) {
             <ul>
               <li>los que tienen <b>tienda online con precios</b> (para el precio online), o</li>
               <li>
-                los que informan a <b>Precios Claros</b>, el sistema oficial de precios de góndola (lo hacen las cadenas
+                los que informan a <b>Precios Claros</b>, el sistema oficial de precios en el súper (lo hacen las cadenas
                 grandes).
               </li>
             </ul>

@@ -29,7 +29,7 @@ export function Bienvenida({ zona, cantidadSupers, onEjemplo, onInfo }: Props) {
         </li>
         <li>
           <span aria-hidden="true">3</span>
-          <b>Mirá</b> qué súper te conviene
+          <b>Ver tu bolsi</b> y qué súper te conviene
         </li>
       </ol>
       {onEjemplo && (

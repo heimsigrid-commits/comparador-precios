@@ -369,7 +369,7 @@ export function App() {
               <IconoSuper />
               <span>
                 <b>En el súper</b>
-                <small>precio en góndola</small>
+                <small>precio del local</small>
               </span>
             </button>
             <button role="radio" aria-checked={modo === 'online'} className={'opcion-online' + (modo === 'online' ? ' activa' : '')} onClick={() => setModo('online')}>
@@ -510,8 +510,8 @@ export function App() {
               {modo === 'online'
                 ? 'Mostrando precios de las tiendas online de cada supermercado (puede haber costo de envío). '
                 : cerca
-                  ? 'Mostrando precios en góndola de la sucursal más cercana a vos que tiene cada producto. '
-                  : `Mostrando precios en góndola de la sucursal más barata de ${datos.zona.nombre}. Elegí tu ubicación para ver los de tu barrio. `}
+                  ? 'Mostrando precios en el súper de la sucursal más cercana a vos que tiene cada producto. '
+                  : `Mostrando precios en el súper de la sucursal más barata de ${datos.zona.nombre}. Elegí tu ubicación para ver los de tu barrio. `}
               <button className="enlace" onClick={() => irA('info')}>
                 ¿De dónde salen los precios?
               </button>
@@ -648,15 +648,15 @@ export function App() {
           <IconoBolsa tamano={30} />
           <span className="barra-lista-texto">
             <b key={cantidadEnLista} className="salto">
-              Tu bolsi: {cantidadEnLista} {cantidadEnLista === 1 ? 'producto' : 'productos'}
+              {cantidadEnLista} {cantidadEnLista === 1 ? 'producto' : 'productos'}
             </b>
             <small>
               {ganadorLista
-                ? `Más barato en ${supers.get(ganadorLista.superId)?.nombre}: ${pesos(ganadorLista.total)}`
+                ? `${supers.get(ganadorLista.superId)?.nombre}: ${pesos(ganadorLista.total)}`
                 : 'Ver en qué súper te conviene'}
             </small>
           </span>
-          <span className="barra-lista-ir">Ver →</span>
+          <span className="barra-lista-ir">Ver tu bolsi →</span>
         </button>
       )}
 
@@ -666,7 +666,7 @@ export function App() {
           {new Date(datos.generado).toLocaleString('es-AR', { dateStyle: 'long', timeStyle: 'short' })}
           {datos.gondolaActualizada && (
             <>
-              {' '}· precios de góndola informados a Precios Claros el{' '}
+              {' '}· precios en el súper informados a Precios Claros el{' '}
               {new Date(datos.gondolaActualizada + 'T12:00:00').toLocaleDateString('es-AR', { dateStyle: 'long' })}
             </>
           )}

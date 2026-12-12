@@ -9,7 +9,7 @@ const miles = (n: number) =>
   n >= 1000 ? `$${(n / 1000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} mil` : `$${Math.round(n)}`;
 
 const TITULO_MODO: Record<Modo, string> = {
-  gondola: 'Si comprás en el súper (precio de góndola)',
+  gondola: 'Si comprás en el súper',
   online: 'Si comprás online',
 };
 
@@ -51,7 +51,7 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
             {supers.get(ganador.superId)?.nombre}: {pesos(ganador.total)}
           </>
         ) : (
-          <>Ningún supermercado tiene precio {modo === 'gondola' ? 'de góndola' : 'online'} de todos tus productos</>
+          <>Ningún supermercado tiene precio {modo === 'gondola' ? 'en el súper' : 'online'} de todos tus productos</>
         )}
       </h2>
       {totalElegido && ganador && totalElegido !== ganador && (
@@ -176,7 +176,7 @@ function Grafico({
     <div className={'grafico modo-' + modo + (destacado ? ' destacado' : '')}>
       <h3>{TITULO_MODO[modo]}</h3>
       {columnas.length === 0 ? (
-        <p className="nota">No hay precios {modo === 'gondola' ? 'de góndola' : 'online'} para tus productos.</p>
+        <p className="nota">No hay precios {modo === 'gondola' ? 'en el súper' : 'online'} para tus productos.</p>
       ) : (
         <div className="columnas" role="img" aria-label={`Total de la compra ${modo === 'gondola' ? 'en el súper' : 'online'} en cada supermercado`}>
           {columnas.map((t) => {

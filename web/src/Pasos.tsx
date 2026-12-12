@@ -24,7 +24,7 @@ export function Pasos({ cantidadEnLista, onBuscar, onLista }: Props) {
       accion: onBuscar,
     },
     {
-      titulo: 'Mirá dónde te conviene',
+      titulo: 'Ver tu bolsi',
       detalle: 'Te decimos qué súper sale más barato todo junto',
       hecho: false,
       accion: onLista,
