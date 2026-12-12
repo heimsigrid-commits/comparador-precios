@@ -1,5 +1,5 @@
 // Cálculos de la app: búsqueda, ordenar precios y totales de la lista.
-import type { Datos, DatosBase, DatosZona, Lista, Modo, PrecioGondola, PreciosEnSuper, Producto, Sucursal, Ubicacion } from './tipos';
+import type { Datos, DatosBase, DatosZona, Lista, Modo, PrecioGondola, PreciosEnSuper, Producto, Sucursal, Ubicacion, PromoCantidad } from './tipos';
 
 // Pasa a minúsculas y quita tildes: "Azúcar" -> "azucar"
 export function normalizar(texto: string): string {
@@ -157,6 +157,62 @@ export function precioSegun(info: PreciosEnSuper | undefined, modo: Modo, cerca:
 
 export const otroModo = (modo: Modo): Modo => (modo === 'online' ? 'gondola' : 'online');
 
+const hoyIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+// "2026-12-17" -> "17/12"
+export const fechaCorta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+// Promo por cantidad vigente (online), si hay
+export function promoVigente(info: PreciosEnSuper | undefined, modo: Modo): PromoCantidad | null {
+  const p = modo === 'online' ? info?.online?.promoCantidad : undefined;
+  if (!p || (p.hasta && p.hasta < hoyIso())) return null;
+  return p;
+}
+
+// Cuánto sale `cantidad` de un producto en un súper, con las promos por cantidad que se puedan aplicar
+export function subtotalSegun(
+  info: PreciosEnSuper | undefined,
+  modo: Modo,
+  cerca: Cercania | null,
+  cantidad: number,
+): { subtotal: number; promo: boolean } | null {
+  const precio = precioSegun(info, modo, cerca);
+  if (precio === null) return null;
+  const p = promoVigente(info, modo);
+  if (p && cantidad >= p.lleva && Number.isInteger(cantidad)) {
+    const grupos = Math.floor(cantidad / p.lleva);
+    const resto = cantidad - grupos * p.lleva;
+    return { subtotal: grupos * p.lleva * p.precioUnidad + resto * precio, promo: true };
+  }
+  return { subtotal: precio * cantidad, promo: false };
+}
+
+// Precio sin promo en la sucursal (si esa sucursal tiene una promo de Precios Claros aplicada)
+export function precioSinPromo(g: PrecioGondola | undefined, sucursal: number | null): number | null {
+  if (!g?.conPromo) return null;
+  for (const [precio, sucs] of g.conPromo.porSucursal) {
+    if (sucursal === null || sucs.includes(sucursal)) return precio;
+  }
+  return null;
+}
+
+// ¿El precio en góndola que mostramos viene de una promo?
+export function gondolaConPromo(g: PrecioGondola | undefined, cerca: Cercania | null): number | null {
+  if (!g?.conPromo) return null;
+  const c = gondolaCerca(g, cerca);
+  if (c) return precioSinPromo(g, c.sucursal);
+  // Sin ubicación mostramos la sucursal más barata: ¿alguna de las más baratas tiene promo?
+  const masBaratas = g.porSucursal?.[0]?.[1] ?? [];
+  for (const s of masBaratas) {
+    const lista = precioSinPromo(g, s);
+    if (lista !== null) return lista;
+  }
+  return null;
+}
+
 export interface FilaPrecio {
   superId: string;
   precio: number | null; // precio en el modo elegido (null si no hay dato)
@@ -181,6 +237,8 @@ export function preciosOrdenados(p: Producto, modo: Modo, cerca: Cercania | null
 export interface TotalPorSuper {
   superId: string;
   total: number;
+  conPromo: number; // cuántos productos tienen una promo aplicada
+  tarjeta?: { nombre: string; pct: number; ahorro: number; productos: number }; // tarjeta del súper (aparte)
   tiene: number; // cuántos productos de la lista tienen precio en este súper
   faltan: string[]; // nombres de los productos sin precio
 }
@@ -204,25 +262,38 @@ export function calcularLista(
   const porSuper: TotalPorSuper[] = datos.supermercados.map((s) => {
     let total = 0;
     let tiene = 0;
+    let conPromo = 0;
+    let tarjeta: TotalPorSuper['tarjeta'];
     const faltan: string[] = [];
     for (const { producto, cantidad } of items) {
-      const precio = precioSegun(producto.precios[s.id], modo, cerca);
-      if (precio !== null) {
-        total += precio * cantidad;
+      const info = producto.precios[s.id];
+      const r = subtotalSegun(info, modo, cerca, cantidad);
+      if (r !== null) {
+        total += r.subtotal;
         tiene++;
+        if (r.promo || (modo === 'gondola' && gondolaConPromo(info?.gondola, cerca) !== null)) conPromo++;
+        const t = modo === 'online' ? info?.online?.tarjeta : undefined;
+        if (t) {
+          tarjeta ??= { nombre: t.nombre, pct: t.pct, ahorro: 0, productos: 0 };
+          tarjeta.ahorro += (r.subtotal * t.pct) / 100;
+          tarjeta.productos++;
+        }
       } else {
         faltan.push(producto.nombre);
       }
     }
-    return { superId: s.id, total, tiene, faltan };
+    return { superId: s.id, total, tiene, faltan, conPromo, ...(tarjeta ? { tarjeta } : {}) };
   });
   porSuper.sort((a, b) => a.faltan.length - b.faltan.length || a.total - b.total);
 
   // Comprar cada producto donde está más barato
   const compras = items.flatMap(({ producto, cantidad }) => {
-    const [masBarato] = preciosOrdenados(producto, modo, cerca);
-    if (!masBarato || masBarato.precio === null) return [];
-    return [{ ean: producto.ean, superId: masBarato.superId, subtotal: masBarato.precio * cantidad }];
+    let mejor: { ean: string; superId: string; subtotal: number } | null = null;
+    for (const [superId, info] of Object.entries(producto.precios)) {
+      const r = subtotalSegun(info, modo, cerca, cantidad);
+      if (r && (!mejor || r.subtotal < mejor.subtotal)) mejor = { ean: producto.ean, superId, subtotal: r.subtotal };
+    }
+    return mejor ? [mejor] : [];
   });
   const total = compras.reduce((s, c) => s + c.subtotal, 0);
 

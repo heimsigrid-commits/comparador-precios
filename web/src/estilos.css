@@ -860,3 +860,24 @@ a.super:hover { text-decoration: underline; }
 .ver-todos { display: block; margin: 6px 0 0; font-size: 14px; }
 .barra-lista-ir { white-space: nowrap; }
 @media (max-width: 360px) { .barra-lista-texto small { white-space: normal; } }
+
+/* Descuentos con bancos, al costado del resultado */
+.resumen-cuerpo { display: grid; gap: 24px; }
+@media (min-width: 1100px) {
+  .resumen-cuerpo { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  .resumen-costado { position: sticky; top: calc(var(--alto-cabecera, 80px) + 12px); margin-top: 26px; }
+}
+.descuentos { border: 1px solid var(--borde); border-radius: 14px; padding: 14px; background: var(--superficie); }
+.descuentos h3 { margin: 0 0 4px !important; }
+.descuentos .nota-chica { margin: 4px 0; }
+.descuentos-dato { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--modo-suave); font-size: 14px; }
+.descuentos-vacio { font-size: 14px; color: var(--suave); }
+.descuentos-lista { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.descuento { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 10px; border: 1px solid var(--borde); }
+.descuento.hoy { border: 2px solid var(--modo); }
+.descuento-texto { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
+.descuento-texto b { font-family: var(--letra-marca); font-weight: 600; font-size: 16px; }
+.descuento-texto small { color: var(--suave); font-size: 12px; }
+.descuento-texto .descuento-ahorro { color: var(--texto); font-size: 13px; margin-top: 2px; }
+.descuento-texto .descuento-falta { color: var(--texto); font-style: italic; }
+.etiqueta-promo { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--resaltador); color: var(--acento-texto); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }

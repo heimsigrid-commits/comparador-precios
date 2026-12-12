@@ -1,6 +1,7 @@
 // Catálogo online de Coto (www.coto.com.ar). No usa VTEX: tiene su propio buscador,
 // que devuelve los productos con código de barras, precio y descuentos.
 import { categoriaDe } from './categorias.mjs';
+import { promoCoto } from './promos.mjs';
 
 const POR_PAGINA = 50;
 const PAGINAS = 2;
@@ -39,6 +40,13 @@ export async function buscarCoto(super_, termino, pedirJson) {
       const a = r.records?.[0]?.attributes ?? {};
       const ean = (primero(a, 'product.eanPrincipal') ?? '').trim();
       const { precio, precioLista } = precioConDescuento(a);
+      let descuentos = [];
+      try {
+        descuentos = JSON.parse(primero(a, 'product.dtoDescuentos') ?? '[]');
+      } catch {
+        /* sin descuentos */
+      }
+      const promoCantidad = promoCoto(descuentos, precio);
       if (!ean || !(precio > 0)) continue;
       // Link del producto: /productos/<nombre>/_/R-<código>
       const ruta = (r.detailsAction?.recordState ?? '').split('?')[0].replace('/_/A-', '/_/R-');
@@ -52,6 +60,7 @@ export async function buscarCoto(super_, termino, pedirJson) {
         precioLista,
         disponible: true,
         url: ruta ? '/productos' + ruta : '',
+        ...(promoCantidad ? { promoCantidad } : {}),
       });
     }
     if (registros.length < POR_PAGINA) break;

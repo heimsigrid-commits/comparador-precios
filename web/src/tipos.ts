@@ -25,7 +25,17 @@ export interface Categoria {
 // Cómo va a comprar la persona: en el local (precio de góndola) o por internet.
 export type Modo = 'gondola' | 'online';
 
+// Promo por cantidad: llevando `lleva` unidades, cada una sale `precioUnidad`
+export interface PromoCantidad {
+  lleva: number;
+  precioUnidad: number;
+  texto: string;
+  hasta?: string; // AAAA-MM-DD
+}
+
 export interface PrecioOnline {
+  promoCantidad?: PromoCantidad;
+  tarjeta?: { nombre: string; pct: number }; // descuento con la tarjeta del súper: no se aplica al precio
   precio: number;
   precioLista: number | null; // precio "antes" si hay oferta
   disponible: boolean;
@@ -41,7 +51,9 @@ export interface PrecioGondola {
   porSucursal?: [number, number[]][];
   url?: string; // link al producto (Maxiconsumo, que publica precios de su sucursal)
   nombreEnSuper?: string; // si se emparejó por nombre: cómo lo llama ese súper
-  promo?: { precio: number; leyenda: string };
+  promo?: { precio: number; leyenda: string }; // promo que no se aplica (ej. bulto cerrado de Maxiconsumo)
+  // Promo de la sucursal, ya aplicada en los precios de arriba; acá queda el precio sin promo
+  conPromo?: { leyenda: string; hasta?: string; porSucursal: [number, number[]][] };
 }
 
 export interface PreciosEnSuper {

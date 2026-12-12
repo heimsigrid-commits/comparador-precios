@@ -2,7 +2,7 @@
 // (en el súper o online). El otro precio se muestra chico, para comparar.
 import { useState } from 'react';
 import type { Modo, Producto, Supermercado } from './tipos';
-import { gondolaCerca, kilometros, otroModo, pasoCantidad, pesos, precioSegun, preciosOrdenados, textoCantidad, type Cercania } from './logica';
+import { fechaCorta, gondolaConPromo, promoVigente, gondolaCerca, kilometros, otroModo, pasoCantidad, pesos, precioSegun, preciosOrdenados, textoCantidad, type Cercania } from './logica';
 import { IconoCategoria } from './Iconos';
 import { Logo } from './Logo';
 import { AvisoPrecio } from './AvisoPrecio';
@@ -119,6 +119,27 @@ export function TarjetaProducto({
               </span>
             </span>
           </div>
+          {(() => {
+            const antes = modo === 'gondola' ? gondolaConPromo(mejor.info.gondola, cerca) : null;
+            return antes !== null ? (
+              <p className="resumen-rango">
+                <span className="etiqueta-promo">promo</span> {mejor.info.gondola!.conPromo!.leyenda.toLowerCase()} · antes{' '}
+                <s>{pesos(antes)}</s>
+                {mejor.info.gondola!.conPromo!.hasta && ` · hasta el ${fechaCorta(mejor.info.gondola!.conPromo!.hasta)}`}
+              </p>
+            ) : null;
+          })()}
+          {!porKilo &&
+            conPrecio
+              .map((f) => ({ f, p: promoVigente(f.info, modo) }))
+              .filter((x) => x.p && x.p.precioUnidad < mejor.precio!)
+              .slice(0, 2)
+              .map(({ f, p }) => (
+                <p key={f.superId} className="resumen-rango">
+                  <span className="etiqueta-promo">promo</span> En {supers.get(f.superId)?.nombre}, {p!.texto}: llevando{' '}
+                  {p!.lleva}, <b>{pesos(p!.precioUnidad)} c/u</b>
+                </p>
+              ))}
           {conPrecio.length > 1 && masCaro > masBarato && (
             <p className="resumen-rango">
               En el más caro sale {pesos(masCaro)}: <b className="ahorro">{pesos(masCaro - masBarato)} de diferencia</b>
@@ -252,6 +273,22 @@ export function TarjetaProducto({
                     {modo === 'gondola' && gondola?.promo && (
                       <small className="promo" title={gondola.promo.leyenda}>
                         promo {pesos(gondola.promo.precio)}
+                      </small>
+                    )}
+                    {modo === 'gondola' && gondolaConPromo(gondola, cerca) !== null && (
+                      <small className="promo" title={gondola!.conPromo!.leyenda}>
+                        con promo · antes {pesos(gondolaConPromo(gondola, cerca)!)}
+                      </small>
+                    )}
+                    {modo === 'online' && promoVigente(f.info, modo) && (
+                      <small className="promo" title={promoVigente(f.info, modo)!.texto}>
+                        {promoVigente(f.info, modo)!.texto}: llevando {promoVigente(f.info, modo)!.lleva},{' '}
+                        {pesos(promoVigente(f.info, modo)!.precioUnidad)} c/u
+                      </small>
+                    )}
+                    {modo === 'online' && online?.tarjeta && (
+                      <small title="Descuento pagando con la tarjeta de este súper: no está sumado en el precio">
+                        {online.tarjeta.nombre}: {online.tarjeta.pct} % menos
                       </small>
                     )}
                     {modo === 'online' && online?.precioLista && <s>{pesos(online.precioLista)}</s>}

@@ -10,6 +10,7 @@ Web y app (conectadas a la misma base de datos) para comparar precios de superme
 5. Extras: chatbot, alertas, más ciudades
 
 ## Pendientes
+- **Cada mes:** revisar los descuentos con bancos y billeteras en `web/src/descuentos.ts` (hoy: Cuenta DNI, vigentes hasta el 31/12/2026). Sumar otros bancos cuando haya una fuente confiable.
 - Modo "Estoy comprando": en el súper, la bolsi se vuelve un checklist para ir tildando y ver lo gastado.
 - Resto de la Provincia (CABA y Conurbano ya están: zonas en recolector/zonas.mjs). Si crece mucho el tráfico: Vercel Pro (US$ 20/mes) y un servicio de mapas en lugar de OpenStreetMap; en CABA conviene agrupar los ~940 pines del mapa.
 - Dominio propio y mail oficial (con eso: mails propios, "olvidé mi contraseña", volver a pedir confirmación de mail y que cada sugerencia o aviso nuevo llegue por mail, por ejemplo con Resend).

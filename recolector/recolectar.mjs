@@ -6,6 +6,7 @@
 // Resultado: web/public/datos/productos.json
 
 import { writeFile, mkdir } from 'node:fs/promises';
+import { promosVtex } from './promos.mjs';
 import { SUPERMERCADOS, BUSQUEDAS } from './supermercados.mjs';
 import { CATEGORIAS, categoriaDe } from './categorias.mjs';
 import { buscarCoto } from './coto.mjs';
@@ -70,6 +71,7 @@ async function buscarVtex(super_, termino) {
           disponible: (oferta.AvailableQuantity ?? 0) > 0,
           // Guardamos solo la parte final del link; la web le agrega el dominio.
           url: (prod.link ?? '').replace(/^https?:\/\/[^/]+/, ''),
+          ...promosVtex(oferta, Math.round(oferta.Price * 100) / 100),
         });
       }
     }
@@ -134,6 +136,8 @@ async function main() {
             precioLista: r.precioLista,
             disponible: r.disponible,
             url: r.url,
+            ...(r.promoCantidad ? { promoCantidad: r.promoCantidad } : {}),
+            ...(r.tarjeta ? { tarjeta: r.tarjeta } : {}),
           },
         };
       }

@@ -94,6 +94,23 @@ async function descargarSepa(carpeta) {
   throw new Error('No se encontró el archivo de Precios Claros');
 }
 
+
+// Leyendas de promo de Precios Claros: "Promo A valida desde el 10/12/2026 hasta 17/12/2026",
+// "25% de descuento. Precio Promocional Exclusivo DIA en Sucursales Indicadas…", "DEL 10/12/2026 AL 17/12/2026"
+function hastaSepa(leyenda) {
+  const m = /(?:hasta|al)\s+(\d{1,2})\/(\d{1,2})\/(\d{2,4})/i.exec(leyenda ?? '');
+  if (!m) return {};
+  const anio = m[3].length === 2 ? '20' + m[3] : m[3];
+  return { hasta: `${anio}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` };
+}
+function textoPromoSepa(leyenda) {
+  const pct = /^(\d{1,2})\s*%\s*de descuento/i.exec(leyenda ?? '');
+  if (pct) return `${pct[1]} % de descuento`;
+  return 'Precio promocional';
+}
+
+const HOY = new Date().toISOString().slice(0, 10);
+
 async function main() {
   const carpeta = await mkdtemp(join(tmpdir(), 'sepa-'));
   try {
@@ -181,14 +198,21 @@ async function main() {
         if (!eans.has(ean)) continue; // solo los productos que también encontramos online
         const porSuper = z.precios.get(ean) ?? new Map();
         z.precios.set(ean, porSuper);
-        const g = porSuper.get(superId) ?? { min: precio, max: precio, porSucursal: new Map(), promo: null };
-        porSuper.set(superId, g);
-        g.min = Math.min(g.min, precio);
-        g.max = Math.max(g.max, precio);
-        g.porSucursal.set(idx, precio);
+        // Promo de la sucursal (precio directo por unidad, con fecha): la aplicamos, porque vale para cualquiera.
+        // Guardamos el precio sin promo para mostrar "antes $X".
         const promo = numero(c[cab.productos_precio_unitario_promo1]);
-        if (promo && promo < precio && (!g.promo || promo < g.promo.precio)) {
-          g.promo = { precio: promo, leyenda: (c[cab.productos_leyenda_promo1] ?? '').trim() };
+        const leyendaPromo = promo ? (c[cab.productos_leyenda_promo1] ?? '').trim() : '';
+        const vencida = (hastaSepa(leyendaPromo).hasta ?? '9999') < HOY; // promo que ya terminó
+        const conPromo = promo && promo < precio && promo > precio * 0.3 && !vencida;
+        const efectivo = conPromo ? promo : precio;
+        const g = porSuper.get(superId) ?? { min: efectivo, max: efectivo, porSucursal: new Map(), lista: new Map(), leyenda: null };
+        porSuper.set(superId, g);
+        g.min = Math.min(g.min, efectivo);
+        g.max = Math.max(g.max, efectivo);
+        g.porSucursal.set(idx, efectivo);
+        if (conPromo) {
+          g.lista.set(idx, precio);
+          g.leyenda ??= leyendaPromo;
         }
       }
       console.log(`✔ ${interno.split('/').pop()}: ${JSON.stringify(cuantas)}`);
@@ -218,7 +242,9 @@ async function main() {
             max: g.max,
             sucursales: g.porSucursal.size,
             porSucursal: agrupar(g.porSucursal),
-            ...(g.promo ? { promo: g.promo } : {}),
+            ...(g.lista.size
+              ? { conPromo: { leyenda: textoPromoSepa(g.leyenda), ...hastaSepa(g.leyenda), porSucursal: agrupar(g.lista) } }
+              : {}),
           };
         }
       }

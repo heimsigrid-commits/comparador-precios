@@ -1,8 +1,9 @@
 // Resultado total de la lista: cuánto costaría la compra completa en cada supermercado,
 // en dos gráficos de barras verticales (en el súper y online), y el detalle producto por producto.
 import type { Datos, Lista, Modo, Producto, Supermercado } from './tipos';
-import { calcularLista, kilometros, otroModo, pesos, precioSegun, textoCantidad, type Cercania, type ResultadoLista } from './logica';
+import { subtotalSegun, calcularLista, kilometros, otroModo, pesos, textoCantidad, type Cercania, type ResultadoLista } from './logica';
 import { Logo } from './Logo';
+import { Descuentos } from './Descuentos';
 
 // Versión corta para pantallas chicas: 33820 -> "$33,8 mil"
 const miles = (n: number) =>
@@ -83,6 +84,8 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
           : 'Compará y decidí si te conviene ir al más barato o al que te queda más cerca. Si elegís tu ubicación, te mostramos a cuántos km queda cada uno.'}
       </p>
 
+      <div className="resumen-cuerpo">
+      <div className="resumen-graficos">
       {/* En el celular: ranking simple del modo elegido */}
       <Ranking resultado={resultados[modo]} supers={supers} cerca={modo === 'gondola' ? cerca : null} elegido={elegido} />
 
@@ -90,6 +93,11 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
       {[modo, otroModo(modo)].map((m) => (
         <Grafico key={m} modo={m} resultado={resultados[m]} supers={supers} destacado={m === modo} cerca={cerca} elegido={elegido} />
       ))}
+      </div>
+      <aside className="resumen-costado">
+        <Descuentos resultado={resultados[modo]} modo={modo} zona={datos.zona.id} supers={supers} />
+      </aside>
+      </div>
 
       {/* Detalle: precio de cada producto en cada súper, en el modo elegido */}
       <h3>Detalle por producto ({modo === 'gondola' ? 'en el súper' : 'online'})</h3>
@@ -110,7 +118,7 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
               const p = productosPorEan.get(ean)!;
               const cantidad = lista[ean];
               const valores = Object.values(p.precios)
-                .map((i) => precioSegun(i, modo, cerca))
+                .map((i) => subtotalSegun(i, modo, cerca, cantidad)?.subtotal ?? null)
                 .filter((x): x is number => x !== null);
               const minimo = Math.min(...valores);
               return (
@@ -120,10 +128,11 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
                     {(cantidad > 1 || p.porKilo) && <small> × {textoCantidad(p, cantidad)}</small>}
                   </td>
                   {columnasTabla.map((t) => {
-                    const precio = precioSegun(p.precios[t.superId], modo, cerca);
+                    const r = subtotalSegun(p.precios[t.superId], modo, cerca, cantidad);
                     return (
-                      <td key={t.superId} className={precio !== null && precio === minimo ? 'barato' : ''}>
-                        {precio !== null ? pesos(Math.round(precio * cantidad)) : '—'}
+                      <td key={t.superId} className={r !== null && r.subtotal === minimo ? 'barato' : ''}>
+                        {r !== null ? pesos(Math.round(r.subtotal)) : '—'}
+                        {r?.promo && <small className="incompleto"> promo</small>}
                       </td>
                     );
                   })}

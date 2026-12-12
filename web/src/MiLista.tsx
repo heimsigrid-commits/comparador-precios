@@ -4,6 +4,7 @@ import type { Datos, Lista, Modo, Producto, Supermercado } from './tipos';
 import { calcularLista, kilometros, NOMBRE_MODO, pasoCantidad, pesos, textoCantidad, type Cercania } from './logica';
 import { Logo } from './Logo';
 import { IconoBolsa, IconoSuper } from './Iconos';
+import { descuentosPara } from './Descuentos';
 
 const SUGERIDOS = ['yerba', 'leche', 'fideos', 'aceite', 'café', 'papel higiénico'];
 
@@ -244,6 +245,16 @@ export function MiLista({
           {nombre(ganador.superId)}.
         </p>
       )}
+
+      {(() => {
+        const n = descuentosPara({ porSuper, mejorCombinacion }, modo, datos.zona.id).length;
+        return n > 0 ? (
+          <p className="nota descuentos-aviso">
+            Hay <b>{n} {n === 1 ? 'descuento' : 'descuentos'} con bancos o tarjetas</b> en los súper que tienen toda tu
+            bolsi. Los ves en la comparación completa.
+          </p>
+        ) : null;
+      })()}
 
       {/* 3. Qué hacer después */}
       <div className="lista-acciones">

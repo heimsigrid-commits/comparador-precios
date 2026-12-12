@@ -24,8 +24,10 @@ export function Info({ datos, onVolver }: Props) {
       <h3>Precio online</h3>
       <p>
         Es el precio que cada supermercado publica en su tienda online, el mismo que ves si entrás a su web. Si hay un
-        descuento directo (por ejemplo "25% off"), mostramos el precio con descuento. No incluimos promociones que
-        dependen de la cantidad ("llevando 2", "6x4") ni descuentos con tarjetas o billeteras. Puede haber costo de envío.
+        descuento directo (por ejemplo "25% off"), mostramos el precio con descuento. Las promos por cantidad que publican
+        Carrefour, Día y Coto ("2.º al 50 %", "3x2", "llevando 2 a $X") se aplican solas en el total de tu bolsi cuando
+        llevás esa cantidad. Los descuentos con la tarjeta del súper se muestran aparte, porque no los tiene todo el
+        mundo. Puede haber costo de envío.
       </p>
       <p className="nota-chica">Última actualización: {fecha(datos.generado, true)}</p>
 
@@ -33,7 +35,16 @@ export function Info({ datos, onVolver }: Props) {
       <p>
         Sale de <b>Precios Claros</b>, el sistema del Gobierno nacional donde las grandes cadenas están obligadas a
         informar todos los días el precio de cada producto en cada una de sus sucursales. Es una fuente oficial y pública,
-        y es lo más parecido que existe a "lo que dice el cartel de la góndola", sucursal por sucursal.
+        y es lo más parecido que existe a "lo que dice el cartel de la góndola", sucursal por sucursal. Si una sucursal
+        informa un precio promocional (por ejemplo "25 % de descuento" o "promo válida hasta el 17/12"), usamos ese
+        precio y te mostramos cuánto salía antes.
+      </p>
+      <h3>Descuentos con bancos y billeteras</h3>
+      <p>
+        Los descuentos con bancos y billeteras (Cuenta DNI, por ejemplo) no los publica ninguna fuente oficial en un
+        solo lugar, así que los revisamos a mano una vez por mes, con la fuente de cada uno. Los mostramos al costado de
+        la comparación completa, solo para los súper que tienen toda tu bolsi en tu zona, con el tope y la compra mínima,
+        y no los sumamos al total, porque dependen de con qué pagues. No cobramos por mostrar ningún descuento.
       </p>
       <p>
         <b>Pero puede no coincidir con lo que encontrás en el súper</b>, por ejemplo porque:
@@ -41,7 +52,7 @@ export function Info({ datos, onVolver }: Props) {
       <ul>
         <li>los datos son del día anterior y el precio cambió desde entonces;</li>
         <li>el cartel de la góndola no está actualizado o la sucursal informó mal el precio;</li>
-        <li>hay promociones del momento, con tarjetas o por cantidad, que no están incluidas;</li>
+        <li>hay promociones del momento que la sucursal no informó;</li>
         <li>el producto no está en stock en esa sucursal.</li>
       </ul>
       <p>
