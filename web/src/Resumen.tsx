@@ -33,6 +33,7 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
   };
   const ganadorDe = (m: Modo) => resultados[m].porSuper.find((t) => t.faltan.length === 0);
   const ganador = ganadorDe(modo);
+  const segundo = resultados[modo].porSuper.filter((t) => t.faltan.length === 0)[1];
   const ganadorOtro = ganadorDe(otroModo(modo));
   const columnasTabla = resultados[modo].porSuper.filter((t) => t.tiene > 0);
   const totalElegido = elegido ? resultados[modo].porSuper.find((t) => t.superId === elegido && t.tiene > 0) : undefined;
@@ -55,14 +56,21 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
       </h2>
       {totalElegido && ganador && totalElegido !== ganador && (
         <p className="resumen-elegido">
-          Elegiste <b>{supers.get(totalElegido.superId)?.nombre}</b>: {pesos(totalElegido.total)}
+          Elegiste <b>{supers.get(totalElegido.superId)?.nombre}</b>
           {totalElegido.faltan.length > 0
-            ? ` (sin precio de ${totalElegido.faltan.length} productos).`
-            : `, ${pesos(totalElegido.total - ganador.total)} más que en ${supers.get(ganador.superId)?.nombre}.`}
+            ? `: le ${totalElegido.faltan.length === 1 ? 'falta 1 producto' : `faltan ${totalElegido.faltan.length} productos`} de tu bolsi, así que no podemos darte el total.`
+            : `: ${pesos(totalElegido.total)}, ${pesos(totalElegido.total - ganador.total)} más que en ${supers.get(ganador.superId)?.nombre}.`}
+        </p>
+      )}
+      {ganador && segundo && (
+        <p className="resumen-ahorro">
+          Ahorrás <b>{pesos(segundo.total - ganador.total)}</b> frente a {supers.get(segundo.superId)?.nombre}, el
+          segundo más barato.
         </p>
       )}
       <p className="detalle">
-        {eans.length} productos ({unidades} unidades).
+        {eans.length} {eans.length === 1 ? 'producto' : 'productos'}
+        {unidades !== eans.length && Number.isInteger(unidades) ? ` (${unidades} unidades)` : ''}.
         {ganadorOtro && (
           <>
             {' '}
@@ -75,6 +83,10 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
           : 'Compará y decidí si te conviene ir al más barato o al que te queda más cerca. Si elegís tu ubicación, te mostramos a cuántos km queda cada uno.'}
       </p>
 
+      {/* En el celular: ranking simple del modo elegido */}
+      <Ranking resultado={resultados[modo]} supers={supers} cerca={modo === 'gondola' ? cerca : null} elegido={elegido} />
+
+      {/* En pantallas grandes: los dos gráficos de barras */}
       {[modo, otroModo(modo)].map((m) => (
         <Grafico key={m} modo={m} resultado={resultados[m]} supers={supers} destacado={m === modo} cerca={cerca} elegido={elegido} />
       ))}
@@ -124,8 +136,11 @@ export function Resumen({ datos, modo, cerca, elegido, productosPorEan, supers, 
               <td>Total</td>
               {columnasTabla.map((t) => (
                 <td key={t.superId} className={t === ganador ? 'barato' : ''}>
-                  {pesos(Math.round(t.total))}
-                  {t.faltan.length > 0 && <small className="incompleto"> (faltan {t.faltan.length})</small>}
+                  {t.faltan.length > 0 ? (
+                    <small className="incompleto">le {t.faltan.length === 1 ? 'falta' : 'faltan'} {t.faltan.length}</small>
+                  ) : (
+                    pesos(Math.round(t.total))
+                  )}
                 </td>
               ))}
             </tr>
@@ -154,7 +169,7 @@ function Grafico({
 }) {
   const columnas = resultado.porSuper.filter((t) => t.tiene > 0);
   const ganador = columnas.find((t) => t.faltan.length === 0);
-  const maximo = Math.max(...columnas.map((t) => t.total), 1);
+  const maximo = Math.max(...columnas.filter((t) => t.faltan.length === 0).map((t) => t.total), 1);
   const supersCombinacion = new Set(resultado.mejorCombinacion.compras.map((c) => c.superId)).size;
 
   return (
@@ -178,14 +193,20 @@ function Grafico({
                 title={incompleto ? 'Sin precio de: ' + t.faltan.join(', ') : undefined}
               >
                 <div className="columna-valor">
-                  <b className="largo">{pesos(Math.round(t.total))}</b>
-                  <b className="corto">{miles(t.total)}</b>
+                  {incompleto ? (
+                    <b>—</b>
+                  ) : (
+                    <>
+                      <b className="largo">{pesos(Math.round(t.total))}</b>
+                      <b className="corto">{miles(t.total)}</b>
+                    </>
+                  )}
                   {incompleto ? (
                     <small>
-                      <span className="largo">sin precio de </span>
-                      <span className="corto">faltan </span>
-                      {t.faltan.length}
+                      le {t.faltan.length === 1 ? 'falta' : 'faltan'} {t.faltan.length}
                     </small>
+                  ) : ganador && !esGanador && Math.round(t.total) === Math.round(ganador.total) ? (
+                    <small>mismo total</small>
                   ) : ganador && !esGanador ? (
                     <small>
                       <span className="largo">+{pesos(Math.round(t.total - ganador.total))}</span>
@@ -199,7 +220,7 @@ function Grafico({
                   ) : null}
                 </div>
                 <div className="columna-pista">
-                  <div className="columna-barra" style={{ height: `${(t.total / maximo) * 100}%` }} />
+                  {!incompleto && <div className="columna-barra" style={{ height: `${(t.total / maximo) * 100}%` }} />}
                 </div>
                 <div className="columna-super">
                   <Logo super_={s} tamano={32} />
@@ -218,8 +239,8 @@ function Grafico({
       )}
       {columnas.some((t) => t.faltan.length > 0) && (
         <p className="nota">
-          Las barras rayadas son de supermercados sin precio {modo === 'gondola' ? 'de góndola' : 'online'} para
-          algunos de tus productos: no se comparan igual, porque su total no incluye todo.
+          Algunos supermercados no tienen precio {modo === 'gondola' ? 'en el súper' : 'online'} de todos tus
+          productos: no mostramos su total porque no se puede comparar con los demás.
         </p>
       )}
       {ganador && supersCombinacion > 1 && resultado.mejorCombinacion.total < ganador.total && (
@@ -230,5 +251,56 @@ function Grafico({
         </p>
       )}
     </div>
+  );
+}
+
+// Ranking para el celular: un renglón por súper, del más barato al más caro.
+// Los que no tienen todos los productos van al final, sin total (no se pueden comparar igual).
+function Ranking({
+  resultado,
+  supers,
+  cerca,
+  elegido,
+}: {
+  resultado: ResultadoLista;
+  supers: Map<string, Supermercado>;
+  cerca: Cercania | null;
+  elegido: string | null;
+}) {
+  const filas = resultado.porSuper.filter((t) => t.tiene > 0);
+  const completos = filas.filter((t) => t.faltan.length === 0);
+  const ganador = completos[0];
+  const maximo = Math.max(...completos.map((t) => t.total), 1);
+  if (filas.length === 0) return null;
+  return (
+    <ol className="ranking">
+      {filas.map((t) => {
+        const s = supers.get(t.superId)!;
+        const incompleto = t.faltan.length > 0;
+        const suc = cerca?.masCercana.get(t.superId);
+        return (
+          <li
+            key={t.superId}
+            className={'ranking-fila' + (t === ganador ? ' mejor' : '') + (incompleto ? ' incompleto' : '') + (t.superId === elegido ? ' elegida' : '')}
+          >
+            <Logo super_={s} tamano={28} />
+            <span className="ranking-super">
+              <b>{s.nombre}</b>
+              <small>
+                {t === ganador ? 'el más barato' : incompleto ? `le ${t.faltan.length === 1 ? 'falta' : 'faltan'} ${t.faltan.length} ${t.faltan.length === 1 ? 'producto' : 'productos'}` : Math.round(t.total) === Math.round(ganador!.total) ? 'mismo total' : `+${pesos(Math.round(t.total - ganador!.total))}`}
+                {t.superId === elegido && ' · tu súper'}
+                {suc !== undefined && ` · a ${kilometros(cerca!.km[suc])}`}
+              </small>
+              {!incompleto && (
+                <span className="ranking-pista">
+                  <span className="ranking-barra" style={{ width: `${(t.total / maximo) * 100}%` }} />
+                </span>
+              )}
+            </span>
+            <span className="monto">{incompleto ? '—' : pesos(Math.round(t.total))}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

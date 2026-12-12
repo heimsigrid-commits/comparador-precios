@@ -314,12 +314,20 @@ export function App() {
   // Compra de ejemplo: 6 productos de todos los días, los que están en más supermercados
   const cargarEjemplo = () => {
     const nueva: Lista = {};
-    for (const t of ['yerba', 'leche entera', 'fideos', 'aceite de girasol', 'arroz', 'azucar']) {
-      const inicio = normalizar(t.split(' ')[0]);
+    // Productos típicos de una compra; el patrón evita variantes raras (arroz con vegetales, azúcar light…)
+    const EJEMPLO: [string, RegExp][] = [
+      ['yerba', /^yerba mate\b(?!.*(compuesta|hierbas|saborizada|mate cocido|naranja|limon|menta)).*\b1 ?kg/],
+      ['leche entera', /^leche entera\b(?!.*(polvo|descremada|deslactosada|chocolatada))/],
+      ['fideos', /^fideos\b(?!.*(arroz|integral|huevo|instantaneos?))/],
+      ['aceite de girasol', /^aceite de girasol\b/],
+      ['arroz', /^arroz\b(?!.*(preparado|vegetales|integral|yamani|risotto|primavera)).*\b1 ?kg/],
+      ['azucar', /^azucar\b(?!.*(light|organica|mascabo|negra|impalpable)).*\b1 ?kg/],
+    ];
+    for (const [t, patron] of EJEMPLO) {
       let mejor: string | null = null;
       let max = 0;
       for (const p of buscar(indice, t, null, 400)) {
-        if (p.porKilo || !normalizar(p.nombre).startsWith(inicio)) continue;
+        if (p.porKilo || !patron.test(normalizar(p.nombre))) continue;
         const n = Object.values(p.precios).filter((i) => precioSegun(i, modo, cerca) !== null).length;
         if (n > max) {
           max = n;

@@ -830,3 +830,31 @@ a.super:hover { text-decoration: underline; }
 .filtro-marcas-barra .chip.abierto { border-color: var(--super); }
 .filtro-marcas-barra .chip.activa { background: var(--super); border-color: var(--super); color: var(--super-letra); }
 .bienvenida p .enlace { font: inherit; color: var(--acento-letra); text-decoration: underline; padding: 0; }
+
+/* Etapa 2: tu bolsi y resultado más claros */
+.lista h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin: 16px 0 0; }
+.recomendacion-ahorro { margin-top: 4px !important; font-size: 14px; }
+.total .falta { margin-left: auto; font-size: 12px; color: var(--suave); font-style: italic; text-align: right; }
+.total.incompleto .super { color: var(--suave); }
+.enlace.controlar { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+  padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--modo); color: var(--texto); text-decoration: none; font-size: 14px; }
+.enlace.controlar b { color: var(--acento-letra); text-decoration: underline; }
+.enlace.controlar:hover { background: var(--modo-suave); }
+.resumen-ahorro { margin: 0 0 6px; font-size: 16px; }
+
+.ranking { list-style: none; padding: 0; margin: 16px 0 0; display: none; gap: 6px; }
+.ranking-fila { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--borde); }
+.ranking-fila.mejor { background: var(--modo-suave); border: 2px solid var(--modo); }
+.ranking-fila.elegida { outline: 2px solid var(--acento); }
+.ranking-fila.incompleto { opacity: .75; }
+.ranking-super { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ranking-super small { font-size: 12px; color: var(--suave); }
+.ranking-pista { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--fondo); }
+.ranking-barra { display: block; height: 100%; border-radius: 3px; background: var(--borde); }
+.ranking-fila.mejor .ranking-barra { background: var(--modo); }
+.ranking-fila .monto { font-size: 17px; white-space: nowrap; }
+@media (max-width: 600px) {
+  .ranking { display: grid; }
+  .resumen .grafico { display: none; }
+}
+.ver-todos { display: block; margin: 6px 0 0; font-size: 14px; }
