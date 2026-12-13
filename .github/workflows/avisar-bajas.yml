@@ -1,0 +1,24 @@
+# Todas las mañanas, después de que la web se actualiza con los precios del día,
+# manda los mails de "Avisame si baja" a quien sigue un producto que bajó.
+# Necesita los secretos SUPABASE_SERVICE_ROLE_KEY y RESEND_API_KEY
+# (GitHub > Settings > Secrets and variables > Actions). Si faltan, no hace nada.
+name: Avisar bajas de precio
+
+on:
+  schedule:
+    - cron: '7 11 * * *' # 8:07 de la mañana en Argentina (11:07 UTC), casi 2 h después de actualizar precios
+  workflow_dispatch:
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Mandar avisos
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: node recolector/avisar.mjs

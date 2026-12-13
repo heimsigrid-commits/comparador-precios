@@ -13,8 +13,9 @@ import { Sugerir } from './Sugerir';
 import { Pasos } from './Pasos';
 import { Bienvenida } from './Bienvenida';
 import { EstoyComprando } from './EstoyComprando';
-import { IconoCategoria, IconoOnline, IconoSuper, IconoBolsa } from './Iconos';
-import { guardarPreferencias, leerPreferencias, leerResumenAvisos, supabase, type ResumenAviso } from './supabase';
+import { IconoCategoria, IconoOnline, IconoSuper, IconoBolsa, IconoCampana } from './Iconos';
+import { fijarContexto, registrar, registrarVisita } from './medicion';
+import { borrarAlerta, crearAlerta, guardarPreferencias, leerAlertas, leerPreferencias, leerResumenAvisos, supabase, type Alerta, type ResumenAviso } from './supabase';
 // El mapa se carga recién cuando se abre (así la página inicial es más liviana)
 const Ubicacion = lazy(() => import('./Ubicacion'));
 
@@ -116,6 +117,43 @@ export function App() {
     return () => data.subscription.unsubscribe();
   }, []);
   const usuario = sesion?.user.id ?? null;
+
+  // Avisos de precio ("Avisame si baja"): necesitan cuenta, porque avisamos por mail
+  type NuevaAlerta = Omit<Alerta, 'id' | 'creado'>;
+  const [alertas, setAlertas] = useState<Alerta[]>([]);
+  const [alertaPendiente, setAlertaPendiente] = useState<NuevaAlerta | null>(null);
+  const cargarAlertas = () => leerAlertas().then(setAlertas).catch(() => undefined);
+  useEffect(() => {
+    if (!usuario) {
+      setAlertas([]);
+      return;
+    }
+    if (alertaPendiente) {
+      // Tocó la campanita sin cuenta: apenas ingresa, la guardamos
+      crearAlerta(alertaPendiente)
+        .then(() => registrar('alerta', { tipo: alertaPendiente.tipo, ean: alertaPendiente.ean, busqueda: alertaPendiente.busqueda, despues_de_ingresar: true }))
+        .finally(cargarAlertas);
+      setAlertaPendiente(null);
+    } else cargarAlertas();
+  }, [usuario]); // eslint-disable-line react-hooks/exhaustive-deps
+  const alternarAlerta = (a: NuevaAlerta) => {
+    const existente = alertas.find(
+      (x) => x.tipo === a.tipo && x.ean === a.ean && x.busqueda === a.busqueda && x.zona === a.zona && x.modo === a.modo,
+    );
+    if (!sesion) {
+      setAlertaPendiente(a);
+      irA('cuenta');
+      return;
+    }
+    if (existente) {
+      setAlertas((l) => l.filter((x) => x.id !== existente.id));
+      borrarAlerta(existente.id).catch(cargarAlertas);
+    } else {
+      setAlertas((l) => [{ ...a, id: 'nueva-' + Date.now(), creado: new Date().toISOString() }, ...l]);
+      registrar('alerta', { tipo: a.tipo, ean: a.ean, busqueda: a.busqueda });
+      crearAlerta(a).finally(cargarAlertas);
+    }
+  };
 
   // Al ingresar: traemos lo guardado en la cuenta y lo combinamos con lo de este dispositivo
   useEffect(() => {
@@ -313,6 +351,7 @@ export function App() {
   };
   // Compra de ejemplo: 6 productos de todos los días, los que están en más supermercados
   const cargarEjemplo = () => {
+    registrar('ejemplo');
     const nueva: Lista = {};
     // Productos típicos de una compra; el patrón evita variantes raras (arroz con vegetales, azúcar light…)
     const EJEMPLO: [string, RegExp][] = [
@@ -345,6 +384,76 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     resaltar(document.querySelector<HTMLElement>('.panel-lista .lista'));
   };
+
+  // --- Medición anónima de uso (ver medicion.ts) ---
+  useEffect(() => fijarContexto(zona, modo), [zona, modo]);
+  const yaMidio = useRef({ visita: false, modo: modo, zona: zona, lista: lista });
+  useEffect(() => {
+    if (datos && !yaMidio.current.visita) {
+      yaMidio.current.visita = true;
+      registrarVisita();
+    }
+  }, [datos]);
+  useEffect(() => {
+    if (yaMidio.current.modo !== modo) registrar('modo', { modo });
+    yaMidio.current.modo = modo;
+  }, [modo]);
+  useEffect(() => {
+    if (yaMidio.current.zona !== zona) registrar('zona', { zona });
+    yaMidio.current.zona = zona;
+  }, [zona]);
+  useEffect(() => {
+    if (categoria) registrar('categoria', { categoria });
+  }, [categoria]);
+  // Búsqueda: la guardamos cuando la persona deja de escribir (1,5 s), con cuántos resultados encontró
+  useEffect(() => {
+    const t = consulta.trim();
+    if (t.length < 2 || !datos) return;
+    const espera = setTimeout(
+      () => registrar('busqueda', { termino: normalizar(t).slice(0, 60), resultados: coincidencias.length }),
+      1500,
+    );
+    return () => clearTimeout(espera);
+  }, [consulta, datos, coincidencias.length]);
+  // Productos que se agregan a la bolsi (solo la primera vez, no cada + o −)
+  useEffect(() => {
+    const antes = yaMidio.current.lista;
+    for (const ean of Object.keys(lista)) {
+      if (!(ean in antes)) {
+        const p = productosPorEan.get(ean);
+        registrar('agregar', { ean, nombre: p?.nombre.slice(0, 120), categoria: p?.categoria, productos: Object.keys(lista).length });
+      }
+    }
+    yaMidio.current.lista = lista;
+  }, [lista, productosPorEan]);
+  useEffect(() => {
+    if (pestana === 'lista') registrar('ver_bolsi', { productos: cantidadEnLista });
+  }, [pestana]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (ubicacion) registrar('ubicacion', { zona: base ? zonaDeUbicacion(base.zonas, ubicacion.lat, ubicacion.lon) : null });
+  }, [ubicacion]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (elegido) registrar('elegir_super', { super: elegido });
+  }, [elegido]);
+  // Comparación completa: qué súper gana y por cuánto (lo más útil para hablar con las cadenas)
+  useEffect(() => {
+    if (!datos) return;
+    if (vista === 'resumen') {
+      const { porSuper } = calcularLista(datos, productosPorEan, lista, modo, cerca);
+      const completos = porSuper.filter((t) => t.faltan.length === 0);
+      registrar('comparacion', {
+        productos: cantidadEnLista,
+        ganador: completos[0]?.superId ?? null,
+        total: completos[0] ? Math.round(completos[0].total) : null,
+        segundo: completos[1]?.superId ?? null,
+        ahorro_segundo: completos[1] ? Math.round(completos[1].total - completos[0].total) : null,
+        completos: completos.map((t) => t.superId),
+        elegido,
+      });
+    } else if (vista === 'comprando') registrar('controlar', { productos: cantidadEnLista });
+    else if (vista === 'info') registrar('metodologia');
+    else if (vista === 'cuenta') registrar('cuenta', { con_sesion: !!sesion });
+  }, [vista]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="app" data-modo={modo} data-vista={vista}>
@@ -419,7 +528,18 @@ export function App() {
       {vista === 'sugerir' && <Sugerir onVolver={() => irA('principal')} />}
 
       {vista === 'cuenta' && (
-        <Cuenta sesion={sesion} estadoGuardado={estadoGuardado} onCerrar={() => irA('principal')} />
+        <Cuenta
+          sesion={sesion}
+          estadoGuardado={estadoGuardado}
+          onCerrar={() => irA('principal')}
+          alertas={alertas}
+          alertaPendiente={alertaPendiente?.nombre ?? null}
+          onBorrarAlerta={(id) => {
+            setAlertas((l) => l.filter((x) => x.id !== id));
+            borrarAlerta(id).catch(cargarAlertas);
+          }}
+          zonas={base?.zonas ?? []}
+        />
       )}
 
       {datos && vista === 'ubicacion' && (
@@ -560,6 +680,24 @@ export function App() {
                     {resultadosTodos.length.toLocaleString('es-AR')} productos
                     {marca && ` de ${marcas.find((m) => m.clave === marca)?.nombre ?? ''}`}
                   </p>
+                  {consulta.trim().length >= 3 && (() => {
+                    const termino = normalizar(consulta.trim()).slice(0, 80);
+                    const activa = alertas.some((x) => x.tipo === 'busqueda' && x.busqueda === termino && x.zona === zona && x.modo === modo);
+                    return (
+                      <button
+                        type="button"
+                        className={'chip seguir-busqueda' + (activa ? ' activa' : '')}
+                        aria-pressed={activa}
+                        title="Te avisamos por mail cuando baje el precio de algún producto de esta búsqueda"
+                        onClick={() =>
+                          alternarAlerta({ tipo: 'busqueda', ean: null, busqueda: termino, nombre: consulta.trim().slice(0, 80), zona, modo, precio_referencia: null })
+                        }
+                      >
+                        <IconoCampana tamano={18} activa={activa} />
+                        {activa ? `Te avisamos si baja «${consulta.trim()}»` : `Avisame si baja «${consulta.trim()}»`}
+                      </button>
+                    );
+                  })()}
                   <label className="orden">
                     Ordenar:
                     <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)}>
@@ -608,6 +746,10 @@ export function App() {
                     onAvisoEnviado={cargarAvisos}
                     cantidad={lista[p.ean] ?? 0}
                     onCambiarCantidad={cambiarCantidad}
+                    conAlerta={alertas.some((x) => x.tipo === 'producto' && x.ean === p.ean && x.zona === zona && x.modo === modo)}
+                    onAlerta={(prod, precio) =>
+                      alternarAlerta({ tipo: 'producto', ean: prod.ean, busqueda: null, nombre: prod.nombre.slice(0, 200), zona, modo, precio_referencia: precio })
+                    }
                   />
                 ))}
                 {hayMas && (

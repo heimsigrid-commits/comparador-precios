@@ -115,6 +115,13 @@ export function Info({ datos, onVolver }: Props) {
         </li>
       </ul>
 
+      <h3>Qué datos de uso guardamos</h3>
+      <p>
+        Para mejorar la web contamos, de forma anónima, cuántas personas entran, qué buscan, qué productos agregan y qué
+        supermercado sale más barato. No guardamos tu nombre, tu mail, tu IP ni tu ubicación exacta. Si creás una cuenta,
+        tu mail se usa solo para ingresar y para mandarte los avisos de precio que vos pediste.
+      </p>
+
       <button className="boton principal" onClick={onVolver}>
         Volver a buscar
       </button>

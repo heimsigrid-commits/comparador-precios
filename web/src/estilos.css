@@ -881,3 +881,26 @@ a.super:hover { text-decoration: underline; }
 .descuento-texto .descuento-ahorro { color: var(--texto); font-size: 13px; margin-top: 2px; }
 .descuento-texto .descuento-falta { color: var(--texto); font-style: italic; }
 .etiqueta-promo { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--resaltador); color: var(--acento-texto); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+
+/* Campanita "Avisame si baja" */
+.tarjeta-titulo { position: relative; }
+.campana { float: right; margin: -4px -4px 4px 8px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--borde);
+  background: var(--superficie); display: grid; place-items: center; cursor: pointer; position: relative; }
+.campana:hover, .campana:focus-visible { border-color: var(--acento); }
+.campana.activa { border-color: var(--acento-texto); background: var(--online-suave); }
+.campana::after { content: attr(data-ayuda); position: absolute; right: 0; top: calc(100% + 6px); white-space: nowrap; z-index: 5;
+  background: var(--texto); color: var(--fondo); font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 6px;
+  opacity: 0; pointer-events: none; transition: opacity .15s; }
+.campana:hover::after, .campana:focus-visible::after { opacity: 1; }
+.seguir-busqueda { display: inline-flex; align-items: center; gap: 6px; }
+.alertas-lista { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.alertas-lista li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 12px; }
+.alertas-lista li span { flex: 1; min-width: 0; }
+.alertas-lista li small { display: block; color: var(--suave); }
+.aviso-cuenta { padding: 10px 12px; border-radius: 10px; background: var(--online-suave); margin: 8px 0 12px; }
+.cuenta-subtitulo { font-size: 18px; margin: 20px 0 6px; }
+.chip.seguir-busqueda.activa { background: var(--online-suave); border-color: var(--acento-texto); }
+/* La campanita va en la esquina de la tarjeta */
+.tarjeta { position: relative; }
+.tarjeta-titulo { padding-right: 46px; position: static; }
+.campana { position: absolute; top: 12px; right: 12px; float: none; margin: 0; }

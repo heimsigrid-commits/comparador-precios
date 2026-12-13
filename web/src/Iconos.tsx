@@ -138,3 +138,14 @@ export function IconoBolsa({ tamano = 28 }: { tamano?: number }) {
     </Icono>
   );
 }
+
+// Campanita de "Avisame si baja" (rellena cuando el aviso está activo)
+export function IconoCampana({ tamano = 22, activa = false }: { tamano?: number; activa?: boolean }) {
+  return (
+    <Icono tamano={tamano}>
+      <path d="M24 7c-7 0-12 5.2-12 12.4V28l-4 6h32l-4-6v-8.6C36 12.2 31 7 24 7z" fill={activa ? '#FFC93C' : '#FFFFFF'} />
+      <path d="M19 38a5 5 0 0 0 10 0" fill="none" />
+      {activa && <path d="M20 21l3 3 6-6" fill="none" />}
+    </Icono>
+  );
+}

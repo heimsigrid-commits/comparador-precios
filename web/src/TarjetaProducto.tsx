@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { Modo, Producto, Supermercado } from './tipos';
 import { fechaCorta, gondolaConPromo, promoVigente, gondolaCerca, kilometros, otroModo, pasoCantidad, pesos, precioSegun, preciosOrdenados, textoCantidad, type Cercania } from './logica';
-import { IconoCategoria } from './Iconos';
+import { IconoCategoria, IconoCampana } from './Iconos';
 import { Logo } from './Logo';
 import { AvisoPrecio } from './AvisoPrecio';
 import type { ResumenAviso } from './supabase';
@@ -36,6 +36,8 @@ interface Props {
   onAvisoEnviado: () => void;
   cantidad: number;
   onCambiarCantidad: (ean: string, cantidad: number) => void;
+  conAlerta: boolean; // la persona ya pidió que le avisemos si baja
+  onAlerta: (producto: Producto, precio: number | null) => void;
 }
 
 export function TarjetaProducto({
@@ -48,6 +50,8 @@ export function TarjetaProducto({
   onAvisoEnviado,
   cantidad,
   onCambiarCantidad,
+  conAlerta,
+  onAlerta,
 }: Props) {
   const [avisando, setAvisando] = useState(false);
   const [explicarNombre, setExplicarNombre] = useState<string | null>(null);
@@ -89,6 +93,16 @@ export function TarjetaProducto({
           <div className="foto foto-vacia" aria-hidden="true" />
         )}
         <div className="tarjeta-titulo">
+          <button
+            type="button"
+            className={'campana' + (conAlerta ? ' activa' : '')}
+            onClick={() => onAlerta(producto, conPrecio[0]?.precio ?? null)}
+            aria-pressed={conAlerta}
+            aria-label={conAlerta ? 'Ya te avisamos si baja de precio (tocá para dejar de seguirlo)' : 'Avisame si baja de precio'}
+            data-ayuda={conAlerta ? 'Te avisamos por mail si baja' : 'Avisame por mail si baja'}
+          >
+            <IconoCampana tamano={24} activa={conAlerta} />
+          </button>
           <h3>{producto.nombre}</h3>
           <p className="detalle">
             {producto.marca && <span>{producto.marca} · </span>}

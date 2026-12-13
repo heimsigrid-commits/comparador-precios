@@ -97,3 +97,37 @@ export async function mandarSugerencia(s: Sugerencia): Promise<void> {
   const { error } = await supabase.from('sugerencias').insert(s);
   if (error) throw error;
 }
+
+// --- Avisos de precio ("Avisame si baja") ---
+
+export interface Alerta {
+  id: string;
+  tipo: 'producto' | 'busqueda';
+  ean: string | null;
+  busqueda: string | null;
+  nombre: string;
+  zona: string;
+  modo: Modo;
+  precio_referencia: number | null;
+  creado: string;
+}
+
+export async function leerAlertas(): Promise<Alerta[]> {
+  const { data, error } = await supabase
+    .from('alertas')
+    .select('id, tipo, ean, busqueda, nombre, zona, modo, precio_referencia, creado')
+    .order('creado', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Alerta[];
+}
+
+export async function crearAlerta(a: Omit<Alerta, 'id' | 'creado'>): Promise<void> {
+  const { error } = await supabase.from('alertas').insert(a);
+  // Si ya existía, no es un error para la persona
+  if (error && !/duplicate|unique/i.test(error.message)) throw error;
+}
+
+export async function borrarAlerta(id: string): Promise<void> {
+  const { error } = await supabase.from('alertas').delete().eq('id', id);
+  if (error) throw error;
+}
