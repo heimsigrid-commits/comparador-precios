@@ -7,16 +7,7 @@ Los nombres de supermercados van difuminados a propósito: son datos reales, per
 **Texto para publicar:**
 ¿Dónde te sale más barata tu compra? Buscá lo que comprás, sumalo a tu bolsi y Tu Bolsi te dice en qué súper te conviene, en el local u online. Gratis y sin registrarte. 👉 tubolsi.ar
 
-**Guion para grabar la voz** (si querés sumarla; leelo tranquila, cada bloque dura lo que el texto en pantalla):
-1. (Portada, 3 s) «¿Dónde te sale más barata tu compra? Te muestro Tu Bolsi.»
-2. (Inicio, 4 s) «Es una web gratuita que compara los precios de los supermercados.»
-3. (Buscá, 5 s) «Buscás lo que comprás, por ejemplo yerba…»
-4. (Mirá, 5 s) «…y ves cuánto sale en cada súper, del más barato al más caro.»
-5. (Sumalo, 5 s) «Lo sumás a tu bolsi y seguís con lo demás.»
-6. (Tu bolsi, 6 s) «Tu bolsi te dice dónde te sale más barato todo junto.»
-7. (Online, 6 s) «Si comprás por internet, tocás Online y comparás el precio de la web.»
-8. (Todos los súper, 9 s) «Y ves todos los súper en orden, con los descuentos del día.»
-9. (Cierre, 3,5 s) «Tu Bolsi. Un toque y comparás. Entrá a tubolsi.ar.»
+**Guion para grabar la voz:** ver `guion-voz.md`.
 
 ## Publicaciones sueltas (1080 × 1350)
 
