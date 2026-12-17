@@ -14,6 +14,9 @@ const REMITENTE = process.env.REMITENTE ?? 'Tu Bolsi <avisos@tubolsi.ar>';
 const CLAVE = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const RESEND = process.env.RESEND_API_KEY;
 const PRUEBA = process.argv.includes('--prueba'); // muestra qué mandaría, sin mandar ni guardar nada
+// Prueba de envío: comprueba las dos claves y manda un mail de ejemplo a la casilla de prueba de Resend
+// (delivered@resend.dev), sin tocar los avisos de nadie. Se ve en Resend -> Emails.
+const PRUEBA_ENVIO = process.env.PRUEBA_ENVIO === 'true';
 
 const BAJA_PRODUCTO = 0.97; // avisamos si baja al menos 3 %
 const BAJA_BUSQUEDA = 0.95; // en búsquedas, al menos 5 % (son muchos productos)
@@ -76,7 +79,26 @@ async function main() {
   const nombreSuper = new Map(base.supermercados.map((s) => [s.id, s.nombre]));
   const nombreZona = new Map((base.zonas ?? []).map((z) => [z.id, z.nombre]));
   const alertas = await supabase('/rest/v1/alertas?activa=eq.true&select=*');
-  console.log(`${alertas.length} avisos activos`);
+  console.log(`${alertas.length} avisos activos (la clave de Supabase funciona)`);
+
+  if (PRUEBA_ENVIO) {
+    const ej = base.productos.find((p) => /yerba/i.test(p.nombre)) ?? base.productos[0];
+    const html = `<div style="font-family:Arial,sans-serif;color:#10231A;max-width:520px;margin:auto">
+      <p style="font-size:22px;font-weight:700;margin:0 0 4px"><span style="color:#0B7A55">tu</span> bolsi</p>
+      <p style="margin:0 0 16px">Mail de prueba: así se ve un aviso de «Avisame si baja».</p>
+      <table style="width:100%;border-collapse:collapse"><tr>
+        <td style="padding:8px 0;border-bottom:1px solid #DCE3DE">${escapar(ej.nombre)}<br><span style="color:#3B4F45;font-size:13px">ejemplo</span></td>
+        <td style="padding:8px 0 8px 12px;border-bottom:1px solid #DCE3DE;text-align:right"><s style="color:#3B4F45">${pesos(5000)}</s><br><b style="font-size:17px">${pesos(4500)}</b></td></tr></table>
+      <p style="margin:22px 0"><a href="${SITIO}/?utm_source=aviso&utm_medium=email" style="background:#0E9F6E;color:#10231A;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700">Ver en Tu Bolsi</a></p></div>`;
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${RESEND}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: REMITENTE, to: ['delivered@resend.dev'], subject: '[Prueba] Bajó el precio de lo que seguís', html }),
+    });
+    console.log(r.ok ? 'Mail de prueba mandado: la clave de Resend y el dominio funcionan.' : `Resend rechazó el mail de prueba: ${r.status} ${await r.text()}`);
+    if (!r.ok) process.exit(1);
+    return;
+  }
 
   const porUsuario = new Map(); // usuario -> [{ alerta, bajas: [...] }]
   const cambios = []; // [id, campos a actualizar]

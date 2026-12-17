@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: '7 11 * * *' # 8:07 de la mañana en Argentina (11:07 UTC), casi 2 h después de actualizar precios
   workflow_dispatch:
+    inputs:
+      prueba:
+        description: 'Solo probar: manda un mail de ejemplo a la casilla de prueba de Resend'
+        type: boolean
+        default: true
 
 jobs:
   avisar:
@@ -21,4 +26,5 @@ jobs:
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          PRUEBA_ENVIO: ${{ inputs.prueba }}
         run: node recolector/avisar.mjs
