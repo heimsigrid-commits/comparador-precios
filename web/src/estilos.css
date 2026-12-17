@@ -904,3 +904,6 @@ a.super:hover { text-decoration: underline; }
 .tarjeta { position: relative; }
 .tarjeta-titulo { padding-right: 46px; position: static; }
 .campana { position: absolute; top: 12px; right: 12px; float: none; margin: 0; }
+
+/* Darse de baja de los avisos (enlace del mail) */
+.baja-botones { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }

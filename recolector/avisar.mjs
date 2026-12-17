@@ -141,6 +141,8 @@ async function main() {
     if (!email) continue;
     const cantidad = grupos.reduce((n, g) => n + g.bajas.length, 0);
     const asunto = cantidad === 1 ? `Bajó ${grupos[0].bajas[0].nombre}` : `Bajaron ${cantidad} productos que seguís`;
+    const token = grupos.find((g) => g.alerta.token_baja)?.alerta.token_baja;
+    const bajaTodos = token ? `${SITIO}/?baja=${token}&todos=1` : null;
     const bloques = grupos
       .map(({ alerta, bajas }) => {
         const titulo =
@@ -156,7 +158,10 @@ async function main() {
                 <s style="color:#3B4F45">${pesos(b.antes)}</s><br><b style="font-size:17px">${pesos(b.ahora)}</b></td></tr>`,
           )
           .join('');
-        return `${titulo}<table style="width:100%;border-collapse:collapse">${filas}</table>`;
+        const baja = alerta.token_baja
+          ? `<p style="margin:6px 0 0;font-size:12px"><a href="${SITIO}/?baja=${alerta.token_baja}" style="color:#3B4F45">Dejar de seguir ${alerta.tipo === 'busqueda' ? 'esta búsqueda' : 'este producto'}</a></p>`
+          : '';
+        return `${titulo}<table style="width:100%;border-collapse:collapse">${filas}</table>${baja}`;
       })
       .join('');
     const html = `<div style="font-family:Arial,sans-serif;color:#10231A;max-width:520px;margin:auto">
@@ -165,7 +170,7 @@ async function main() {
       ${bloques}
       <p style="margin:22px 0"><a href="${SITIO}/?utm_source=aviso&utm_medium=email" style="background:#0E9F6E;color:#10231A;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700">Ver en Tu Bolsi</a></p>
       <p style="color:#3B4F45;font-size:12px">Precios publicados hoy por cada supermercado (en su web o en Precios Claros). Pueden cambiar durante el día.
-      Para dejar de recibir estos avisos, entrá a tu cuenta en tubolsi.ar → Tus avisos de precio.</p></div>`;
+      ${bajaTodos ? `<a href="${bajaTodos}" style="color:#3B4F45">Dejar de recibir todos los avisos</a>, o manejalos desde tu cuenta en tubolsi.ar → Tus avisos de precio.` : 'Para dejar de recibir estos avisos, entrá a tu cuenta en tubolsi.ar → Tus avisos de precio.'}</p></div>`;
 
     if (PRUEBA) {
       console.log(`[prueba] a ${email}: ${asunto}`);
@@ -174,7 +179,13 @@ async function main() {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${RESEND}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: REMITENTE, to: [email], subject: asunto, html }),
+      body: JSON.stringify({
+        from: REMITENTE,
+        to: [email],
+        subject: asunto,
+        html,
+        ...(bajaTodos ? { headers: { 'List-Unsubscribe': `<${bajaTodos}>` } } : {}),
+      }),
     });
     if (!r.ok) {
       console.log(`No se pudo mandar a un usuario: ${r.status} ${await r.text()}`);

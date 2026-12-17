@@ -9,6 +9,7 @@ import { Resumen } from './Resumen';
 import { Cuenta } from './Cuenta';
 import { Info } from './Info';
 import { Marca } from './Marca';
+import { Baja } from './Baja';
 import { Sugerir } from './Sugerir';
 import { Pasos } from './Pasos';
 import { Bienvenida } from './Bienvenida';
@@ -58,7 +59,7 @@ function combinarListas(a: Lista, b: Lista): Lista {
   return r;
 }
 
-type Vista = 'principal' | 'resumen' | 'ubicacion' | 'cuenta' | 'info' | 'sugerir' | 'comprando';
+type Vista = 'principal' | 'resumen' | 'ubicacion' | 'cuenta' | 'info' | 'sugerir' | 'comprando' | 'baja';
 type Orden = 'comparados' | 'precio';
 
 export function App() {
@@ -78,7 +79,13 @@ export function App() {
   const [pestana, setPestana] = useState<'buscar' | 'lista'>('buscar');
   const [categoria, setCategoria] = useState<string | null>(null);
   const [limite, setLimite] = useState(40);
-  const [vista, setVista] = useState<Vista>('principal');
+  // Enlace "Dejar de recibir" de los mails de aviso: ?baja=código (&todos=1)
+  const [baja] = useState(() => {
+    const q = new URLSearchParams(window.location.search);
+    const token = q.get('baja');
+    return token && /^[0-9a-f-]{36}$/i.test(token) ? { token, todos: q.get('todos') === '1' } : null;
+  });
+  const [vista, setVista] = useState<Vista>(baja ? 'baja' : 'principal');
   const [marca, setMarca] = useState<string | null>(null);
   const [orden, setOrden] = useState<Orden>('comparados');
   const [verMarcas, setVerMarcas] = useState(false); // filtro de marcas plegado hasta que la persona lo abre
@@ -526,6 +533,16 @@ export function App() {
 
       {datos && vista === 'info' && <Info datos={datos} onVolver={() => irA('principal')} />}
       {vista === 'sugerir' && <Sugerir onVolver={() => irA('principal')} />}
+      {vista === 'baja' && baja && (
+        <Baja
+          token={baja.token}
+          todos={baja.todos}
+          onVolver={() => {
+            window.history.replaceState(null, '', window.location.pathname);
+            irA('principal');
+          }}
+        />
+      )}
 
       {vista === 'cuenta' && (
         <Cuenta
