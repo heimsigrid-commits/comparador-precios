@@ -907,3 +907,4 @@ a.super:hover { text-decoration: underline; }
 
 /* Darse de baja de los avisos (enlace del mail) */
 .baja-botones { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.enlace.olvide { display: block; margin: 14px auto 0; }

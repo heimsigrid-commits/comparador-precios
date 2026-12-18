@@ -1,0 +1,30 @@
+# Todas las mañanas manda a quien administra Tu Bolsi un resumen por mail: sugerencias nuevas,
+# avisos de "era otro precio" y uso de la web. Si no hubo nada nuevo, no manda nada.
+# Necesita los secretos SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY y MAIL_RESUMEN
+# (GitHub > Settings > Secrets and variables > Actions).
+name: Resumen diario
+
+on:
+  schedule:
+    - cron: '23 12 * * *' # 9:23 de la mañana en Argentina
+  workflow_dispatch:
+    inputs:
+      siempre:
+        description: 'Mandarlo aunque no haya nada nuevo (para probar)'
+        type: boolean
+        default: true
+
+jobs:
+  resumen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Mandar resumen
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_RESUMEN: ${{ secrets.MAIL_RESUMEN }}
+        run: node recolector/resumen-diario.mjs ${{ inputs.siempre && '--siempre' || '' }}

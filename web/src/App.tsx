@@ -59,6 +59,7 @@ function combinarListas(a: Lista, b: Lista): Lista {
   return r;
 }
 
+const CLAVE_ALERTA_PENDIENTE = 'tubolsi-alerta-pendiente-v1';
 type Vista = 'principal' | 'resumen' | 'ubicacion' | 'cuenta' | 'info' | 'sugerir' | 'comprando' | 'baja';
 type Orden = 'comparados' | 'precio';
 
@@ -117,10 +118,18 @@ export function App() {
     window.scrollTo(0, 0);
   };
 
+  const [recuperando, setRecuperando] = useState(false);
   // Sesión de usuario: Supabase la recuerda en el navegador
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSesion(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_evento, s) => setSesion(s));
+    const { data } = supabase.auth.onAuthStateChange((evento, s) => {
+      setSesion(s);
+      // Vino del mail "olvidé mi contraseña": le pedimos la contraseña nueva
+      if (evento === 'PASSWORD_RECOVERY') {
+        setRecuperando(true);
+        setVista('cuenta');
+      }
+    });
     return () => data.subscription.unsubscribe();
   }, []);
   const usuario = sesion?.user.id ?? null;
@@ -128,7 +137,23 @@ export function App() {
   // Avisos de precio ("Avisame si baja"): necesitan cuenta, porque avisamos por mail
   type NuevaAlerta = Omit<Alerta, 'id' | 'creado'>;
   const [alertas, setAlertas] = useState<Alerta[]>([]);
-  const [alertaPendiente, setAlertaPendiente] = useState<NuevaAlerta | null>(null);
+  // Tocó la campanita sin cuenta. Se guarda en el navegador para no perderla si confirma el mail en otra pestaña.
+  const [alertaPendiente, setAlertaPendienteEstado] = useState<NuevaAlerta | null>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(CLAVE_ALERTA_PENDIENTE) ?? 'null');
+    } catch {
+      return null;
+    }
+  });
+  const setAlertaPendiente = (a: NuevaAlerta | null) => {
+    setAlertaPendienteEstado(a);
+    try {
+      if (a) localStorage.setItem(CLAVE_ALERTA_PENDIENTE, JSON.stringify(a));
+      else localStorage.removeItem(CLAVE_ALERTA_PENDIENTE);
+    } catch {
+      /* sin almacenamiento: queda solo en esta pestaña */
+    }
+  };
   const cargarAlertas = () => leerAlertas().then(setAlertas).catch(() => undefined);
   useEffect(() => {
     if (!usuario) {
@@ -551,6 +576,8 @@ export function App() {
           onCerrar={() => irA('principal')}
           alertas={alertas}
           alertaPendiente={alertaPendiente?.nombre ?? null}
+          recuperando={recuperando}
+          onClaveCambiada={() => setRecuperando(false)}
           onBorrarAlerta={(id) => {
             setAlertas((l) => l.filter((x) => x.id !== id));
             borrarAlerta(id).catch(cargarAlertas);
