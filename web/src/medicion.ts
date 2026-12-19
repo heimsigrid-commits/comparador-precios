@@ -75,5 +75,7 @@ export function registrarVisita() {
     fuente: q.get('utm_source'),
     campana: q.get('utm_campaign'),
     medio: q.get('utm_medium'),
+    instalada:
+      window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true,
   });
 }

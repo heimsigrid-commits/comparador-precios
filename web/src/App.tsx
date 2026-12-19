@@ -10,6 +10,7 @@ import { Cuenta } from './Cuenta';
 import { Info } from './Info';
 import { Marca } from './Marca';
 import { Baja } from './Baja';
+import { Instalar } from './Instalar';
 import { Sugerir } from './Sugerir';
 import { Pasos } from './Pasos';
 import { Bienvenida } from './Bienvenida';
@@ -649,6 +650,7 @@ export function App() {
                   onEjemplo={cantidadEnLista === 0 ? cargarEjemplo : null}
               />
             )}
+            {consulta.trim() === '' && !categoria && <Instalar />}
             <div className="barra-busqueda">
               {(consulta.trim() !== '' || categoria) && (
                 <button type="button" className="volver-categorias" onClick={verCategorias} title="Volver a todas las categorías">

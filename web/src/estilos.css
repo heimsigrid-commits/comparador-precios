@@ -908,3 +908,13 @@ a.super:hover { text-decoration: underline; }
 /* Darse de baja de los avisos (enlace del mail) */
 .baja-botones { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
 .enlace.olvide { display: block; margin: 14px auto 0; }
+
+/* Instalá Tu Bolsi (app instalable) */
+.instalar { background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; padding: 10px 12px; margin: 0 0 14px; }
+.instalar-fila { display: flex; align-items: center; gap: 12px; }
+.instalar-fila img { border-radius: 10px; flex: none; }
+.instalar-boton { flex: 1; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: var(--texto); cursor: pointer; }
+.instalar-boton b { display: block; font-family: var(--letra-marca); font-weight: 600; font-size: 17px; color: var(--acento-letra); }
+.instalar-boton small { color: var(--suave); font-size: 13px; }
+.instalar-cerrar { background: none; border: 0; color: var(--suave); font-size: 18px; padding: 6px; cursor: pointer; }
+.instalar-ayuda { margin: 10px 0 2px 52px; padding-left: 18px; color: var(--suave); font-size: 14px; line-height: 1.5; }
