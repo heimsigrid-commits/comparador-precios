@@ -16,6 +16,7 @@ const DESTINOS = {
   '07-cierre': '2-carrusel-que-es-tu-bolsi/07-cierre.png',
   '08-historia': '5-historias/historia-entra-a-tubolsi.png',
   '09-foto-perfil': '1-perfil/foto-perfil.png',
+  '10-portada-facebook': '1-perfil/portada-facebook.png',
   'p10-logo': '4-publicaciones/01-logo.png',
   'p11-chequea': '4-publicaciones/02-chequea.png',
   'p12-producto': '4-publicaciones/03-producto.png',
@@ -30,7 +31,7 @@ const DESTINOS = {
 (async () => {
   const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined;
   const navegador = await chromium.launch(proxy ? { proxy } : {});
-  const pagina = await navegador.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+  const pagina = await navegador.newPage({ viewport: { width: 1700, height: 1920 }, deviceScaleFactor: 1 });
   for (const archivo of ['placas.html', 'publicaciones.html']) {
     await pagina.goto('file://' + path.join(__dirname, archivo));
     await pagina.evaluate(() => document.fonts.ready);

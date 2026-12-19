@@ -106,6 +106,16 @@
     font-family: var(--letra-marca); font-weight: 600; font-size: 64px; color: var(--acento-texto); }
   .cierre .nota { margin-top: 40px; font-size: 32px; font-weight: 700; }
   .historia .boton { font-size: 72px; }
+
+  /* Portada de la página de Facebook: 1640 × 624. En el celular Facebook recorta los costados,
+     así que todo lo importante va en el centro. */
+  .placa.portada-fb { width: 1640px; height: 624px; padding: 0; background: var(--acento); color: var(--acento-texto);
+    flex-direction: row; align-items: center; justify-content: center; gap: 56px; padding-left: 80px; }
+  .portada-fb .palabra { font-family: var(--letra-marca); font-weight: 600; font-size: 128px; line-height: 1; }
+  .portada-fb .palabra .tu { color: #fff; }
+  .portada-fb .lema { font-family: var(--letra-marca); font-weight: 500; font-size: 52px; margin-top: 14px; }
+  .portada-fb .detalle { font-size: 30px; font-weight: 700; margin-top: 22px; }
+  .portada-fb .detalle span { background: #fff; color: var(--acento-letra); padding: 6px 20px; border-radius: 999px; margin-left: 10px; }
 </style>
 </head>
 <body>
@@ -218,6 +228,15 @@
 <!-- Foto de perfil (1080 × 1080): Instagram la recorta en círculo -->
 <section class="placa perfil" id="09-foto-perfil">
   <svg width="760" height="760"><use href="#simbolo"/></svg>
+</section>
+
+<section class="placa portada-fb" id="10-portada-facebook">
+  <svg width="300" height="300"><use href="#simbolo-blanco"/></svg>
+  <div>
+    <div class="palabra"><span class="tu">tu</span> bolsi</div>
+    <p class="lema">Un toque y comparás.</p>
+    <p class="detalle">Compará precios de supermercados <span>tubolsi.ar</span></p>
+  </div>
 </section>
 
 </body>
