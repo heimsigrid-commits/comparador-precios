@@ -208,7 +208,7 @@ export function TarjetaProducto({
           // En el local y con ubicación: sucursal de donde sale el precio
           const deSucursal = modo === 'gondola' ? gondolaCerca(gondola, cerca) : null;
           const sucursal = deSucursal ? cerca!.sucursales[deSucursal.sucursal] : null;
-          const href = online ? s.web + online.url : gondola?.url ? s.web + gondola.url : s.web;
+          const href = online?.url ? s.web + online.url : gondola?.url ? s.web + gondola.url : s.web;
           const sinDato = f.precio === null;
           const esMejor = i === 0 && !sinDato && conPrecio.length > 1;
           const dif = sinDato ? 0 : f.precio! - masBarato;

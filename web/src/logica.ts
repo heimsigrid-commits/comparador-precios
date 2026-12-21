@@ -1,5 +1,5 @@
 // Cálculos de la app: búsqueda, ordenar precios y totales de la lista.
-import type { Datos, DatosBase, DatosZona, Lista, Modo, PrecioGondola, PreciosEnSuper, Producto, Sucursal, Ubicacion, PromoCantidad } from './tipos';
+import type { Datos, DatosBase, DatosZona, Detalles, Lista, Modo, PrecioGondola, PreciosEnSuper, Producto, Sucursal, Ubicacion, PromoCantidad } from './tipos';
 
 // Pasa a minúsculas y quita tildes: "Azúcar" -> "azucar"
 export function normalizar(texto: string): string {
@@ -81,7 +81,7 @@ export function zonaDeUbicacion(zonas: DatosBase['zonas'], lat: number, lon: num
 
 // Junta el catálogo online con los precios de góndola de la zona.
 // Quedan solo los supermercados de esa zona y los productos que tienen algún precio ahí.
-export function unirZona(base: DatosBase, dz: DatosZona): Datos {
+export function unirZona(base: DatosBase, dz: DatosZona, det: Detalles | null = null): Datos {
   const zona = base.zonas.find((z) => z.id === dz.zona) ?? base.zonas[0];
   const enZona = base.supermercados.filter((s) => !s.zonas || s.zonas.includes(zona.id));
   const permitidos = new Set(enZona.map((s) => s.id));
@@ -90,7 +90,9 @@ export function unirZona(base: DatosBase, dz: DatosZona): Datos {
   for (const p of base.productos) {
     const precios: Producto['precios'] = {};
     for (const [superId, info] of Object.entries(p.precios)) {
-      if (permitidos.has(superId) && info.online) precios[superId] = { online: info.online };
+      if (!permitidos.has(superId) || !info.online) continue;
+      const url = info.online.url ?? det?.enlaces[p.ean]?.[superId];
+      precios[superId] = { online: url ? { ...info.online, url } : info.online };
     }
     for (const [superId, g] of Object.entries(dz.gondola[p.ean] ?? {})) {
       if (permitidos.has(superId)) precios[superId] = { ...precios[superId], gondola: g };
@@ -98,7 +100,7 @@ export function unirZona(base: DatosBase, dz: DatosZona): Datos {
     const ids = Object.keys(precios);
     if (ids.length === 0) continue;
     ids.forEach((id) => conDatos.add(id));
-    productos.push({ ...p, precios });
+    productos.push({ ...p, imagen: p.imagen ?? det?.imagenes[p.ean] ?? null, precios });
   }
   return {
     generado: base.generado,

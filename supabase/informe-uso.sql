@@ -13,7 +13,32 @@ por_persona as (
     count(*) filter (where tipo = 'visita') as visitas
   from ev group by visitante
 ),
+carga as (
+  select visitante,
+    bool_or(tipo = 'llegada') as llego,
+    bool_or(tipo = 'carga') as cargo,
+    min((datos ->> 'ms')::numeric) filter (where tipo = 'carga') / 1000 as seg_carga,
+    max((datos ->> 'segundos')::numeric) filter (where tipo = 'salida') as seg_pagina,
+    max((datos ->> 'scroll')::numeric) filter (where tipo = 'salida') as scroll
+  from ev group by visitante having bool_or(tipo = 'llegada')
+),
 filas (orden, seccion, dato, valor, n) as (
+  -- 0. Carga: cuántos llegaron, cuántos esperaron a que bajaran los precios y cuánto se quedaron
+  --    (se mide desde el 22/12/2026; compará «Llegaron» con los clics en el enlace que informa Meta)
+  select 0, '0. Carga', 'Llegaron a la página', count(*)::text, 9 from carga
+  union all select 0, '0. Carga', 'Esperaron a que cargaran los precios', count(*) filter (where cargo)::text
+    || coalesce(' (' || round(100.0 * count(*) filter (where cargo) / nullif(count(*), 0)) || ' %)', ''), 8 from carga
+  union all select 0, '0. Carga', 'Se fueron antes de que cargaran', count(*) filter (where not cargo)::text, 7 from carga
+  union all select 0, '0. Carga', 'Tiempo de carga: la mitad tardó menos de',
+    coalesce(round(percentile_cont(0.5) within group (order by seg_carga)::numeric, 1)::text || ' s', 'sin dato'), 6 from carga
+  union all select 0, '0. Carga', 'Tiempo de carga: 9 de cada 10 tardaron menos de',
+    coalesce(round(percentile_cont(0.9) within group (order by seg_carga)::numeric, 1)::text || ' s', 'sin dato'), 5 from carga
+  union all select 0, '0. Carga', 'Tiempo en la página: la mitad se quedó más de',
+    coalesce(round(percentile_cont(0.5) within group (order by seg_pagina))::text || ' s', 'sin dato'), 4 from carga
+  union all select 0, '0. Carga', 'Se fueron en menos de 10 segundos', count(*) filter (where seg_pagina < 10)::text, 3 from carga
+  union all select 0, '0. Carga', 'Bajaron por la página: la mitad llegó hasta el',
+    coalesce(round(percentile_cont(0.5) within group (order by scroll))::text || ' %', 'sin dato'), 2 from carga
+  union all
   -- 1. Recorrido: de las personas que entraron, cuántas hicieron cada paso
   select 1, '1. Recorrido', 'Personas que entraron', count(*)::text, 7 from por_persona
   union all select 1, '1. Recorrido', 'Volvieron más de una vez', count(*) filter (where visitas > 1)::text, 6 from por_persona
@@ -27,10 +52,10 @@ filas (orden, seccion, dato, valor, n) as (
     count(distinct visitante)::text || ' personas · ' || count(*) filter (where tipo = 'busqueda')::text || ' búsquedas',
     -extract(epoch from d)
     from (select *, (creado at time zone 'America/Argentina/Buenos_Aires')::date::timestamp as d from ev) x group by d
-  -- 3. De dónde vienen (primera visita de cada persona)
+  -- 3. De dónde vienen (primera llegada de cada persona, incluso si se fue antes de que cargara)
   union all select 3, '3. De dónde vienen', o, count(*)::text, count(*) from (
     select distinct on (visitante) coalesce(datos ->> 'fuente', datos ->> 'origen', 'directo / sin dato') as o
-    from ev where tipo = 'visita' order by visitante, creado) x group by o
+    from ev where tipo in ('llegada', 'visita') order by visitante, creado) x group by o
   -- 4. Celular o compu
   union all select 4, '4. Dispositivo', coalesce(dispositivo, 'sin dato'), count(distinct visitante)::text, count(distinct visitante)
     from ev where tipo = 'visita' group by dispositivo

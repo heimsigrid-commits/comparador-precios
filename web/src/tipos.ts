@@ -39,7 +39,7 @@ export interface PrecioOnline {
   precio: number;
   precioLista: number | null; // precio "antes" si hay oferta
   disponible: boolean;
-  url: string; // parte final del link al producto en la web del súper
+  url?: string; // parte final del link al producto en la web del súper (llega con detalles.json)
   nombreEnSuper?: string; // carnicería y verdulería: cómo lo llama ese súper
 }
 
@@ -65,7 +65,7 @@ export interface Producto {
   ean: string; // código de barras
   nombre: string;
   marca: string;
-  imagen: string | null;
+  imagen?: string | null; // llega con detalles.json, después de los precios
   categoria: string; // id de la categoría
   porKilo?: true; // carnicería y verdulería: precio por kilo, emparejado por nombre (ean "kg-...")
   precios: Record<string, PreciosEnSuper>; // clave: id del supermercado
@@ -79,6 +79,12 @@ export interface DatosBase {
   categorias: Categoria[];
   productos: Producto[];
   zonas: Zona[];
+}
+
+// detalles.json: fotos y enlaces, que se bajan después de los precios para que la web abra antes
+export interface Detalles {
+  imagenes: Record<string, string>; // ean -> foto
+  enlaces: Record<string, Record<string, string>>; // ean -> { superId: parte final del link }
 }
 
 // zona-<id>.json: sucursales y precios de góndola de una zona

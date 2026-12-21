@@ -5,8 +5,8 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Lista, Modo, Ubicacion } from './tipos';
 
-const URL_SUPABASE = 'https://lgkmhkeiyhpdzghuehwu.supabase.co';
-const CLAVE_PUBLICA = 'sb_publishable_mrt44uerPBoYQXelLNmlxw_RQaQR3ti';
+export const URL_SUPABASE = 'https://lgkmhkeiyhpdzghuehwu.supabase.co';
+export const CLAVE_PUBLICA = 'sb_publishable_mrt44uerPBoYQXelLNmlxw_RQaQR3ti';
 
 export const supabase = createClient(URL_SUPABASE, CLAVE_PUBLICA);
 

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import type { DatosBase, DatosZona, Lista, Modo, Ubicacion as TUbicacion } from './tipos';
+import type { DatosBase, DatosZona, Detalles, Lista, Modo, Ubicacion as TUbicacion } from './tipos';
 import { buscar, calcularCercania, calcularLista, claveMarca, indexar, marcasDe, normalizar, pesos, precioMinimo, precioSegun, unirZona, zonaDeUbicacion } from './logica';
 import { FiltroMarcas } from './FiltroMarcas';
 import { TarjetaProducto } from './TarjetaProducto';
@@ -16,7 +16,10 @@ import { Pasos } from './Pasos';
 import { Bienvenida } from './Bienvenida';
 import { EstoyComprando } from './EstoyComprando';
 import { IconoCategoria, IconoOnline, IconoSuper, IconoBolsa, IconoCampana } from './Iconos';
-import { fijarContexto, registrar, registrarVisita } from './medicion';
+import { fijarContexto, registrar, registrarCarga, registrarLlegada, registrarVisita } from './medicion';
+
+// Nombre de cada zona, para mostrarlo antes de que terminen de bajar los precios
+const NOMBRE_ZONA: Record<string, string> = { laplata: 'Gran La Plata', caba: 'CABA', norte: 'Conurbano Norte', oeste: 'Conurbano Oeste', sur: 'Conurbano Sur' };
 import { borrarAlerta, crearAlerta, guardarPreferencias, leerAlertas, leerPreferencias, leerResumenAvisos, supabase, type Alerta, type ResumenAviso } from './supabase';
 // El mapa se carga recién cuando se abre (así la página inicial es más liviana)
 const Ubicacion = lazy(() => import('./Ubicacion'));
@@ -68,6 +71,8 @@ export function App() {
   // Catálogo online (igual en todas las zonas) + precios de góndola de la zona elegida
   const [base, setBase] = useState<DatosBase | null>(null);
   const [datosZona, setDatosZona] = useState<DatosZona | null>(null);
+  const [detalles, setDetalles] = useState<Detalles | null>(null);
+  const [ejemploPendiente, setEjemploPendiente] = useState(false);
   const [zona, setZona] = useState<string>(() => {
     try {
       return localStorage.getItem(CLAVE_ZONA) ?? 'laplata';
@@ -222,6 +227,7 @@ export function App() {
     return () => clearTimeout(t);
   }, [usuario, sincronizado, lista, ubicacion, modo]);
 
+  useEffect(() => registrarLlegada(), []);
   useEffect(() => {
     fetch('datos/productos.json')
       .then((r) => r.json())
@@ -252,7 +258,19 @@ export function App() {
     const z = zonaDeUbicacion(base.zonas, ubicacion.lat, ubicacion.lon);
     if (z) setZona(z);
   }, [base, ubicacion]);
-  const datos = useMemo(() => (base && datosZona ? unirZona(base, datosZona) : null), [base, datosZona]);
+  const datos = useMemo(
+    () => (base && datosZona ? unirZona(base, datosZona, detalles) : null),
+    [base, datosZona, detalles],
+  );
+  const hayDatos = !!datos;
+  // Fotos y enlaces: se bajan cuando los precios ya están, así no le quitan velocidad a lo importante
+  useEffect(() => {
+    if (!hayDatos || detalles) return;
+    fetch('datos/detalles.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setDetalles(d))
+      .catch(() => undefined); // sin fotos la web funciona igual
+  }, [hayDatos]); // eslint-disable-line react-hooks/exhaustive-deps
   const cargandoZona = !!datosZona && datosZona.zona !== zona;
   // Elegir otra zona a mano: si la ubicación guardada es de otra zona, la sacamos
   const elegirZona = (id: string) => {
@@ -330,6 +348,7 @@ export function App() {
     return c;
   }, [datos]);
   const categoriaActual = datos?.categorias.find((c) => c.id === categoria);
+  const enInicio = consulta.trim() === '' && !categoria;
 
   const cambiarCantidad = (ean: string, cantidad: number) =>
     setLista((l) => {
@@ -412,6 +431,14 @@ export function App() {
     irALista();
   };
 
+  // Si tocó «Probá con una compra de ejemplo» mientras cargaban los precios, la armamos apenas llegan
+  useEffect(() => {
+    if (hayDatos && ejemploPendiente) {
+      setEjemploPendiente(false);
+      cargarEjemplo();
+    }
+  }, [hayDatos, ejemploPendiente]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const irALista = () => {
     setPestana('lista');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -424,6 +451,7 @@ export function App() {
   useEffect(() => {
     if (datos && !yaMidio.current.visita) {
       yaMidio.current.visita = true;
+      registrarCarga();
       registrarVisita();
     }
   }, [datos]);
@@ -441,13 +469,13 @@ export function App() {
   // Búsqueda: la guardamos cuando la persona deja de escribir (1,5 s), con cuántos resultados encontró
   useEffect(() => {
     const t = consulta.trim();
-    if (t.length < 2 || !datos) return;
+    if (t.length < 2 || !hayDatos) return;
     const espera = setTimeout(
       () => registrar('busqueda', { termino: normalizar(t).slice(0, 60), resultados: coincidencias.length }),
       1500,
     );
     return () => clearTimeout(espera);
-  }, [consulta, datos, coincidencias.length]);
+  }, [consulta, hayDatos, coincidencias.length]);
   // Productos que se agregan a la bolsi (solo la primera vez, no cada + o −)
   useEffect(() => {
     const antes = yaMidio.current.lista;
@@ -535,7 +563,7 @@ export function App() {
             </span>
           ) : (
             <span>
-              Zona: <b>{datos?.zona.nombre ?? '…'}</b> · <u>elegí tu ubicación</u>
+              Zona: <b>{datos?.zona.nombre ?? NOMBRE_ZONA[zona] ?? '…'}</b> · <u>elegí tu ubicación</u>
             </span>
           )}
         </button>
@@ -550,7 +578,7 @@ export function App() {
       </header>
 
       {error && <p className="mensaje">No se pudieron cargar los precios. Probá recargar la página.</p>}
-      {!datos && !error && <p className="mensaje">Cargando precios…</p>}
+      {!datos && !error && vista !== 'principal' && <p className="mensaje">Cargando precios…</p>}
       {cargandoZona && (
         <p className="aviso-zona" role="status">
           Cargando los precios de {base?.zonas.find((z) => z.id === zona)?.nombre}…
@@ -630,8 +658,8 @@ export function App() {
         />
       )}
 
-      {datos && vista === 'principal' && (
-        <main className={'contenido' + (consulta.trim() === '' && !categoria ? ' en-inicio' : '')} data-pestana={pestana}>
+      {vista === 'principal' && !error && (
+        <main className={'contenido' + (enInicio ? ' en-inicio' : '')} data-pestana={pestana}>
           <Pasos
             cantidadEnLista={cantidadEnLista}
             onBuscar={() => {
@@ -642,15 +670,11 @@ export function App() {
             onLista={irALista}
           />
           <section className="buscador" ref={seccionBuscador}>
-            {consulta.trim() === '' && !categoria && (
-              <Bienvenida
-                zona={datos.zona.nombre}
-                cantidadSupers={datos.supermercados.length}
-                onInfo={() => irA('info')}
-                  onEjemplo={cantidadEnLista === 0 ? cargarEjemplo : null}
-              />
+            {/* El título va arriba y el buscador justo abajo, así en el celular se ve sin bajar.
+                El buscador queda siempre en el mismo lugar para no perder lo que se está escribiendo. */}
+            {enInicio && (
+              <h2 className="titulo-inicio">Compará precios de supermercados y encontrá dónde te sale más barata tu compra</h2>
             )}
-            {consulta.trim() === '' && !categoria && <Instalar />}
             <div className="barra-busqueda">
               {(consulta.trim() !== '' || categoria) && (
                 <button type="button" className="volver-categorias" onClick={verCategorias} title="Volver a todas las categorías">
@@ -671,13 +695,31 @@ export function App() {
                 }}
               />
             </div>
+            {!datos && (
+              <p className="cargando-precios" role="status">
+                <span className="girando" aria-hidden="true" />
+                Cargando los precios… ya podés ir escribiendo.
+              </p>
+            )}
+            {enInicio && (
+              <Bienvenida
+                zona={datos?.zona.nombre ?? NOMBRE_ZONA[zona] ?? 'tu zona'}
+                cantidadSupers={datos?.supermercados.length ?? null}
+                onInfo={() => irA('info')}
+                onEjemplo={
+                  cantidadEnLista > 0 ? null : datos ? cargarEjemplo : ejemploPendiente ? null : () => setEjemploPendiente(true)
+                }
+                armandoEjemplo={ejemploPendiente}
+              />
+            )}
+            {enInicio && <Instalar />}
 
             <p className="nota-modo">
               {modo === 'online'
                 ? 'Mostrando precios de las tiendas online de cada supermercado (puede haber costo de envío). '
                 : cerca
                   ? 'Mostrando precios en el súper de la sucursal más cercana a vos que tiene cada producto. '
-                  : `Mostrando precios en el súper de la sucursal más barata de ${datos.zona.nombre}. Elegí tu ubicación para ver los de tu barrio. `}
+                  : `Mostrando precios en el súper de la sucursal más barata de ${datos?.zona.nombre ?? NOMBRE_ZONA[zona] ?? 'tu zona'}. Elegí tu ubicación para ver los de tu barrio. `}
               <button className="enlace" onClick={() => irA('info')}>
                 ¿De dónde salen los precios?
               </button>
@@ -694,7 +736,7 @@ export function App() {
               </div>
             )}
 
-            {consulta.trim() === '' && !categoria ? (
+            {!datos ? null : enInicio ? (
               <div className="inicio">
                 <h2>O elegí una categoría</h2>
                 <div className="categorias">
@@ -807,6 +849,7 @@ export function App() {
             )}
           </section>
 
+          {datos && (
           <aside className="panel-lista">
             <MiLista
               datos={datos}
@@ -827,6 +870,7 @@ export function App() {
               }}
             />
           </aside>
+          )}
         </main>
       )}
 

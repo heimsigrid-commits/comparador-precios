@@ -918,3 +918,23 @@ a.super:hover { text-decoration: underline; }
 .instalar-boton small { color: var(--suave); font-size: 13px; }
 .instalar-cerrar { background: none; border: 0; color: var(--suave); font-size: 18px; padding: 6px; cursor: pointer; }
 .instalar-ayuda { margin: 10px 0 2px 52px; padding-left: 18px; color: var(--suave); font-size: 14px; line-height: 1.5; }
+
+/* ---- Inicio: título y buscador arriba de todo, la explicación debajo ---- */
+.titulo-inicio { margin: 4px 0 6px; font-family: var(--letra-marca); font-weight: 600; font-size: 26px; line-height: 1.2; }
+.contenido.en-inicio .barra-busqueda { margin-bottom: 10px; }
+.contenido.en-inicio .caja-busqueda { border: 2px solid var(--modo); }
+.bienvenida .boton.ejemplo { margin: 0 0 12px; }
+.ejemplo-armando { margin: 0 0 12px; font-weight: 700; color: var(--acento-letra); }
+.cargando-precios {
+  display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; padding: 10px 12px;
+  border-radius: 12px; background: var(--modo-suave); font-weight: 600; font-size: 14.5px;
+}
+.girando {
+  flex: none; width: 18px; height: 18px; border-radius: 50%;
+  border: 3px solid var(--borde); border-top-color: var(--acento); animation: girar 0.8s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .girando { animation: none; } }
+@media (max-width: 600px) {
+  .titulo-inicio { font-size: 20px; margin-top: 0; }
+}
