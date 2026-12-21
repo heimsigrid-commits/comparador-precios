@@ -28,13 +28,21 @@ export function indexar(datos: Datos): ProductoIndexado[] {
 
 // Devuelve los productos que contienen todas las palabras buscadas.
 // Si se elige una categoría, busca solo dentro de ella (y sin texto, muestra toda la categoría).
+// Una palabra coincide si está en el texto, o su singular: «perros» encuentra «perro», «galletitas» encuentra
+// «galletita», «limones» encuentra «limon». Así no importa si la persona escribe en plural.
+function coincide(texto: string, palabra: string): boolean {
+  if (texto.includes(palabra)) return true;
+  if (palabra.length > 4 && palabra.endsWith('es') && texto.includes(palabra.slice(0, -2))) return true;
+  return palabra.length > 3 && palabra.endsWith('s') && texto.includes(palabra.slice(0, -1));
+}
+
 export function buscar(indice: ProductoIndexado[], consulta: string, categoria: string | null, limite = 40): Producto[] {
   const palabras = normalizar(consulta).split(/\s+/).filter(Boolean);
   if (palabras.length === 0 && !categoria) return [];
   const encontrados: Producto[] = [];
   for (const { producto, texto } of indice) {
     if (categoria && producto.categoria !== categoria) continue;
-    if (palabras.every((w) => texto.includes(w))) {
+    if (palabras.every((w) => coincide(texto, w))) {
       encontrados.push(producto);
       if (encontrados.length >= limite) break;
     }
