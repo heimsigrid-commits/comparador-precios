@@ -11,7 +11,7 @@ Web y app (conectadas a la misma base de datos) para comparar precios de superme
 
 ## Pendientes
 - **Más adelante (posible ingreso):** botón «Comprar en este súper» en modo Online, que abre la web del súper con el carrito ya cargado con tu bolsi (Carrefour, Disco, Vea, Jumbo, Día y ChangoMás permiten cargar varios productos por enlace; Coto y El Nene, aparte). Si hay comisión con alguna cadena: mostrar el botón igual en todas, no cambiar el orden por precio y avisar «Tu Bolsi recibe una comisión».
-- **Mails, para retomar:** cargar el secreto `MAIL_RESUMEN` en GitHub (casilla que recibe el resumen diario de sugerencias, avisos de precio y uso) y probarlo con Acciones → Resumen diario → Run workflow. Armar el reenvío de `hola@tubolsi.ar` a una casilla propia (por ejemplo ImprovMX), para no perder las respuestas.
+- **Mails:** el reenvío de todo lo que llega a `@tubolsi.ar` a la casilla de Gmail ya funciona (ImprovMX). Falta: responder como `hola@tubolsi.ar` desde Gmail («Enviar como», con el SMTP de Resend). Probar el resumen diario (Acciones → Resumen diario → Run workflow).
 - **Video:** grabar la voz siguiendo `redes/3-video/guion-voz.md` y sumarla al video.
 - **Avisos de precio, quizás más adelante:** elegir de qué cadenas querés el aviso. Por ahora avisan por toda la zona (nunca de otra zona), a propósito: la persona puede preferir otra sucursal que no es la más cercana.
 - **Cada mes:** revisar los descuentos con bancos y billeteras en `web/src/descuentos.ts` (hoy: Cuenta DNI, vigentes hasta el 31/12/2026). Sumar otros bancos cuando haya una fuente confiable.
