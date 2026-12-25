@@ -9,6 +9,9 @@
 //
 // Uso:  node recolector/gondola.mjs              (descarga el archivo de ayer)
 //       SEPA_ARCHIVO=/ruta/sepa.zip node ...     (usa un archivo ya descargado)
+//
+// Si la página de Precios Claros no responde (pasa, por ejemplo, en feriados), no cortamos la actualización:
+// la web se publica con los precios online de hoy y los últimos precios del local que ya tenía.
 
 import { spawn, execFileSync } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
@@ -78,7 +81,9 @@ const numero = (t) => {
 };
 
 async function descargarSepa(carpeta) {
-  const html = await (await fetch(PAGINA_SEPA)).text();
+  const pagina = await fetch(PAGINA_SEPA, { signal: AbortSignal.timeout(60_000) });
+  if (!pagina.ok) throw new Error(`la página respondió ${pagina.status}`);
+  const html = await pagina.text();
   // Probamos con el archivo de ayer y, si no está, con los días anteriores.
   for (let atras = 1; atras <= 7; atras++) {
     const dia = DIAS[new Date(Date.now() - atras * 864e5).getDay()];
@@ -111,10 +116,52 @@ function textoPromoSepa(leyenda) {
 
 const HOY = new Date().toISOString().slice(0, 10);
 
+// Sitio publicado, de donde se toman los últimos precios del local si Precios Claros no responde
+const SITIO = process.env.SITIO ?? 'https://comparador-precios-three.vercel.app';
+
+// productos.json queda solo con lo online (igual en todas las zonas)
+function dejarSoloOnline(datos) {
+  for (const p of datos.productos) {
+    for (const [superId, info] of Object.entries(p.precios)) {
+      delete info.gondola;
+      if (!info.online) delete p.precios[superId];
+    }
+  }
+}
+
+async function usarPreciosDelLocalAnteriores(motivo) {
+  console.warn(`Precios Claros no está disponible (${motivo}). Se mantienen los últimos precios del local publicados.`);
+  const bajar = async (nombre) => {
+    const r = await fetch(`${SITIO}/datos/${nombre}`);
+    if (!r.ok) throw new Error(`No se pudo bajar ${nombre} del sitio publicado (${r.status})`);
+    return r.json();
+  };
+  const anterior = await bajar('productos.json');
+  for (const z of ZONAS) {
+    await writeFile(new URL(`zona-${z.id}.json`, DATOS), JSON.stringify(await bajar(`zona-${z.id}.json`)));
+  }
+  const archivo = new URL('productos.json', DATOS);
+  const datos = JSON.parse(await readFile(archivo, 'utf8'));
+  dejarSoloOnline(datos);
+  datos.zonas = anterior.zonas;
+  datos.gondolaActualizada = anterior.gondolaActualizada;
+  delete datos.sucursales;
+  await writeFile(archivo, JSON.stringify(datos));
+  console.log(`Precios del local del ${anterior.gondolaActualizada}, precios online de hoy.`);
+}
+
 async function main() {
   const carpeta = await mkdtemp(join(tmpdir(), 'sepa-'));
   try {
-    const sepa = process.env.SEPA_ARCHIVO ?? (await descargarSepa(carpeta));
+    let sepa = process.env.SEPA_ARCHIVO;
+    if (!sepa) {
+      try {
+        sepa = await descargarSepa(carpeta);
+      } catch (err) {
+        await usarPreciosDelLocalAnteriores(err.message);
+        return;
+      }
+    }
     const archivo = new URL('productos.json', DATOS);
     const datos = JSON.parse(await readFile(archivo, 'utf8'));
     const eans = new Set(datos.productos.map((p) => p.ean.replace(/^0+/, '')));
@@ -301,12 +348,7 @@ async function main() {
 
     // productos.json queda solo con lo online (igual en todas las zonas) y la lista de zonas,
     // con un punto por sucursal para saber en qué zona está la persona según su ubicación.
-    for (const p of datos.productos) {
-      for (const [superId, info] of Object.entries(p.precios)) {
-        delete info.gondola;
-        if (!info.online) delete p.precios[superId];
-      }
-    }
+    dejarSoloOnline(datos);
     datos.zonas = ZONAS.map((z) => ({
       ...z,
       puntos: zonas.get(z.id).sucursales.map((s) => [Math.round(s.lat * 1000) / 1000, Math.round(s.lon * 1000) / 1000]),
